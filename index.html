@@ -445,13 +445,13 @@ const DEF_GUIDE=`- Tiêu đề: 1 emoji + TIÊU ĐỀ VIẾT HOA (dạng câu h�
 - Dòng 1 (ngay dưới tiêu đề): mở bằng 📈, nêu số liệu hoặc ý nổi bật nhất của bài, có nguồn nếu bài có.
 - Các dòng sau: mỗi dòng 1–2 câu, mở bằng 1 emoji (⚠️ vấn đề, 🎯 giải pháp/giá trị, 💡 gợi ý, ✅ lợi ích…).
 - 3–4 dòng, ngắn gọn, giọng chuyên nghiệp. Chỉ dùng thông tin có trong bài, không bịa số liệu.
-- In đậm (**...**) số liệu, %, tên nguồn, thuật ngữ chính.
+- In đậm (**...**) CHỈ: số liệu, tỉ lệ % (đặt cả dấu % trong **...**), và từ KHÔNG dấu (tiếng Anh, tên riêng, viết tắt: SEMICONDUCTOR, CHRO, AI, Korn Ferry). TUYỆT ĐỐI không in đậm chữ tiếng Việt có dấu (Facebook hiển thị lỗi font).
 - Bài nói về nội dung bài viết, không kêu gọi bình chọn/thả cảm xúc.`;
 const DEF_SAMPLE=`[English below]
 📊 KHO DỮ LIỆU NHÂN SỰ: VÌ SAO **CHRO** CẦN MỘT NGUỒN DỮ LIỆU THỐNG NHẤT?
-📈 Theo **Korn Ferry 2026**, **84**% lãnh đạo khảo sát đang sử dụng **3–10** nền tảng quản lý nhân tài, nhưng chỉ **5**% có hệ thống kết nối hoàn toàn.
+📈 Theo **Korn Ferry 2026**, **84%** lãnh đạo khảo sát đang sử dụng **3–10** nền tảng quản lý nhân tài, nhưng chỉ **5%** có hệ thống kết nối hoàn toàn.
 
-⚠️ Hơn **80**% lãnh đạo ước tính dữ liệu phân mảnh gây tổn thất ít nhất **3**% tổng quỹ lương.
+⚠️ Hơn **80%** lãnh đạo ước tính dữ liệu phân mảnh gây tổn thất ít nhất **3%** tổng quỹ lương.
 
 🎯 **People Data Warehouse** giúp hợp nhất dữ liệu tuyển dụng, tiền lương, hiệu suất và đào tạo, hỗ trợ **CHRO** ra quyết định nhanh chóng, chính xác hơn!
 
@@ -459,9 +459,9 @@ const DEF_SAMPLE=`[English below]
 ---
 
 📊 **PEOPLE DATA WAREHOUSE**: WHY DO **CHROS** NEED A SINGLE SOURCE OF TRUTH?
-📈 According to **Korn Ferry 2026**, **84**% of surveyed leaders use **3–10** talent management platforms, yet only **5**% have fully integrated systems.
+📈 According to **Korn Ferry 2026**, **84%** of surveyed leaders use **3–10** talent management platforms, yet only **5%** have fully integrated systems.
 
-⚠️ Over **80**% estimate that fragmented data costs at least **3**% of total payroll.
+⚠️ Over **80%** estimate that fragmented data costs at least **3%** of total payroll.
 
 🎯 A **People Data Warehouse** unifies recruitment, payroll, performance and learning data, enabling **CHROs** to make faster, more reliable workforce decisions!
 
@@ -507,7 +507,8 @@ const S={brand:'holdings',kind:'poll',style:'auto',art:'',lvi:'',len:'',note:'',
 if(!S.set.sig)S.set.sig={...DEF_SIG};
 
 /* ---------- Caption helpers ---------- */
-function bold(s){return s.normalize('NFD').replace(/[A-Za-z0-9]/g,c=>{const k=c.charCodeAt(0);return String.fromCodePoint(k<58?0x1D7CE+k-48:k<91?0x1D400+k-65:0x1D41A+k-97)}).normalize('NFC')}
+/* In đậm chỉ chữ không dấu, số, %: chữ tiếng Việt có dấu giữ nguyên để không lỗi font */
+function bold(s){return /[À-ỹ]/.test(s)?s:s.replace(/[A-Za-z0-9]/g,c=>{const k=c.charCodeAt(0);return String.fromCodePoint(k<58?0x1D7CE+k-48:k<91?0x1D400+k-65:0x1D41A+k-97)})}
 const fmtCap=raw=>String(raw||'').replace(/\*\*(.+?)\*\*/gs,(_,t)=>bold(t)).replace(/^#{1,6}\s+/gm,'').trim();
 const sig=()=>S.set.sig[S.brand]||DEF_SIG[S.brand];
 const okUrl=u=>{u=String(u||'').trim();if(/^www\.|^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(u))u='https://'+u;return /^https?:\/\/\S+$/i.test(u)?u:''};
@@ -1129,7 +1130,7 @@ Yêu cầu caption:
 - Hài hước, duyên, gần gũi, giọng Gen Z vừa phải, đúng chất fanpage ${f.name}; nối ý meme với ${f.topic}.
 - RẤT NGẮN: tối đa 2 dòng, tổng cộng không quá 25 chữ. Dòng 1 là câu "hook" gây cười đắt nhất; dòng 2 (nếu có) là câu rủ tương tác thật ngắn (tag đồng nghiệp, "ai giống tui điểm danh"…).
 - 1–3 icon/emoji hợp ngữ cảnh (😂🤣😭💀🥲👀🔥💼💻…), không spam. Không giải thích lại meme, không kể lể.
-- Có thể in đậm 1 cụm bằng **...**.
+- Có thể in đậm 1 cụm bằng **...**, nhưng chỉ số, % hoặc từ KHÔNG dấu (tiếng Anh, viết tắt); không in đậm chữ tiếng Việt có dấu.
 - KHÔNG viết hashtag (web tự thêm), KHÔNG nhắc tên trang/đối thủ/nguồn khác, không nội dung phản cảm.
 Trả về JSON: {"options":["phương án 1","phương án 2","phương án 3"]} — 3 phương án khác góc độ, dùng \\n để xuống dòng.`;
   const r=sample.json?await sample.json(p,o):JSON.parse((await sample(p,o)).text.match(/\{[\s\S]*\}/)[0]);
