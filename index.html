@@ -276,6 +276,8 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
     <div id="artbox" class="nojob"><label class="l" for="art">Dán nội dung bài (không bắt buộc)</label>
     <textarea id="art" placeholder="Dán nội dung bài vào đây để Claude lấy đúng ý và số liệu…"></textarea>
     <p class="hint">Chỉ cần link là Claude tự đọc bài và thiết kế. Dán nội dung khi muốn số liệu chắc chắn chính xác.</p></div>
+    <label class="l" for="pmode">Ảnh người thật <span class="note" id="pplcount" style="font-weight:400"></span></label>
+    <div style="display:flex;gap:8px;align-items:center"><select id="pmode"><option value="auto">Tự chọn từ thư viện ảnh người</option><option value="none">Không dùng ảnh người</option></select><label class="btn" style="white-space:nowrap;cursor:pointer">+ Tải ảnh<input type="file" id="pplup" accept="image/*" multiple hidden></label></div>
     <label class="l" for="ref">Ảnh mẫu tham khảo (tuỳ chọn)</label>
     <div class="paste" id="pastebox" tabindex="0" role="button" aria-label="Dán ảnh mẫu: bấm vào rồi nhấn Ctrl+V, hoặc kéo thả ảnh"><img id="refimg" alt="" hidden><span id="pastetx"><b>Bấm vào đây rồi nhấn Ctrl+V</b> để dán ảnh vừa chụp/copy.<br>Hoặc kéo thả ảnh vào, hoặc <u style="cursor:pointer;color:var(--acc)">chọn file</u>.</span></div>
     <input type="file" id="ref" accept="image/*" hidden><button type="button" class="x" id="refx" hidden>Bỏ ảnh mẫu</button>
@@ -290,7 +292,7 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
     <div class="pn stagebox">
       <div class="bar">
         <button type="button" class="btn" id="lay">Bố cục khác</button>
-        <button type="button" class="btn" id="pal">Màu khác</button><button type="button" class="btn" id="bgb">Nền khác</button>
+        <button type="button" class="btn" id="pal">Màu khác</button><button type="button" class="btn" id="bgb">Nền khác</button><button type="button" class="btn" id="ppl">Người khác</button>
         <span class="sp"></span>
         <button type="button" class="btn" id="cpimg">Sao chép ảnh</button>
         <button type="button" class="btn pr" id="dl">Tải PNG</button>
@@ -333,6 +335,9 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
         <label class="l">Thư viện ảnh nền (tải các nền từ Canva lên — web tự chọn luân phiên)</label>
         <div class="file"><input type="file" id="bgup" accept="image/*" multiple aria-label="Tải ảnh nền"></div>
         <div class="bglib" id="bglib"></div>
+        <label class="l">Thư viện ảnh người thật (web tự chọn luân phiên cho mỗi ảnh)</label>
+        <div class="file"><input type="file" id="pplup2" accept="image/*" multiple aria-label="Tải ảnh người"></div>
+        <div class="bglib" id="pplib"></div>
         <label class="l" for="guide">Hướng dẫn phong cách caption</label>
         <textarea id="guide" style="min-height:170px"></textarea>
         <label class="l" for="qa">Tiêu chuẩn thẩm mỹ (gửi kèm mọi lần Claude thiết kế)</label>
@@ -444,7 +449,7 @@ const STYLAY={infographic:['cards','steps','cycle']};
 const JSTYLES=[['auto','Tùy chọn (Claude chọn theo danh sách job)'],['jlist','Top Job – danh sách vị trí nổi bật'],['jhiring','We Are Hiring – chữ lớn, thẻ kính'],['jboard','Job Board – thẻ bài đăng tuyển dụng'],['jticket','Vé lên tàu sự nghiệp – boarding pass'],['jfun','Hài hước / trend – meme dân văn phòng']];
 const JSTYDIR={
  jlist:'PHONG CÁCH TOP JOB: tiêu đề lớn 2 dòng kiểu "Top job" + tháng/năm hiện tại (VD "Top job\\nTháng 12"), 1 nhãn bo tròn viền nét vẽ tay (VD "Join our team"), bên dưới là DANH SÁCH VỊ TRÍ: mỗi job 1 thanh bo tròn nền trắng, đánh số "1.", "2."…, chữ đậm màu thương hiệu; 1 khối "APPLY NGAY!" lớn ở góc, nút website bo tròn ở cuối. Nền gradient màu thương hiệu tươi, vài nét trang trí vẽ tay (ngôi sao, tim, gạch chân).',
- jhiring:'PHONG CÁCH WE ARE HIRING: chữ "We Are" nhỏ + "HIRING" cực lớn (Barlow Condensed hoặc Be Vietnam Pro 900), 1 thanh tìm kiếm giả bo tròn ghi hashtag thương hiệu kèm icon kính lúp, 1 thẻ kính trong bo góc lớn chứa danh sách vị trí (gạch đầu dòng có dấu tick), dòng "APPLY NOW" + website ở cuối. Nền gradient sang trọng, nhiều khoảng trắng, tương phản cao.',
+ jhiring:'PHONG CÁCH WE ARE HIRING: chữ "We Are" nhỏ + "HIRING" cực lớn, 1 thanh tìm kiếm giả bo tròn ghi hashtag thương hiệu kèm icon kính lúp, 1 thẻ kính trong bo góc lớn chứa danh sách vị trí (gạch đầu dòng có dấu tick), dòng "APPLY NOW" + website ở cuối. Nền sáng (trắng/kem) với vài mảng màu tươi, nhiều khoảng trắng, tương phản cao.',
  jboard:'PHONG CÁCH JOB BOARD: chữ nền rất lớn lặp lại mờ ("JOB BOARD"), ở giữa là 1 thẻ bài đăng tuyển dụng (avatar tròn + tên trang thương hiệu + dòng "Đang tuyển") chứa danh sách vị trí, hàng biểu tượng cảm xúc/tương tác nhỏ dưới thẻ, vài icon cảm xúc data-react bay lơ lửng quanh thẻ; tiêu đề "JOB BOARD" + tháng/năm ở dưới, nút "Join us" + website. KHÔNG ghi tên hay logo nền tảng mạng xã hội thật.',
  jticket:'PHONG CÁCH VÉ LÊN TÀU SỰ NGHIỆP: dựng 1 tấm vé boarding pass lớn nằm ngang/dọc có răng cưa và đường đục lỗ: hành trình "HIỆN TẠI ✈ JOB MỚI", các ô thông tin kiểu vé (Chuyến: tháng/năm, Cổng: website, Ghế: số vị trí), phần thân vé là danh sách vị trí như danh sách hành khách/điểm đến, mã vạch SVG trang trí ở mép; nền màu thương hiệu, cảm giác du lịch – khởi hành sự nghiệp mới.',
  jfun:'PHONG CÁCH HÀI HƯỚC / TREND: vui, bắt trend Gen Z dân văn phòng, VD 1 trong các ý: đoạn chat giữa "Sếp cũ" và "Bạn" (bong bóng trái/phải) rồi danh sách job là "lối thoát"; hoặc dòng "POV: lương tháng 13 về, job mới cũng về"; hoặc thanh tiến trình "Đang tải job xịn… 99%". Dùng câu chữ dí dỏm, sticker xoay nghiêng, emoji lớn, viền đậm kiểu neo-brutalism; vẫn hiển thị rõ đầy đủ danh sách vị trí. Không dùng nhân vật, meme hay hình ảnh có bản quyền, không chê bai công ty nào.'
@@ -712,6 +717,7 @@ function mount(ns){
  const dm=!!S.demo;$('#welcome').hidden=!dm;$('#fit').hidden=dm;$('#stnote').hidden=dm;$('.rev').hidden=dm;
  ['#lay','#pal','#bgb','#cpimg','#dl','#ctab','#recap','#copy'].forEach(q=>$(q).disabled=dm);
  if(dm){$('#fit').innerHTML='';return Promise.resolve([])}
+ curPi=S.spec.pi??null;curPair=S.spec.fp??null;S.photo=(curPi!=null&&PEOPLE[curPi])||null;
  const s=S.spec,b=BR[S.brand],P=PAL[s.palette]||PAL[b.pals[0]];
  const vars=`--bg:${P.bg};--ink:${P.ink};--ink2:${P.ink2};--p:${P.p};--a:${P.a};--card:${P.card};--logo:${P.dark?'#fff':b.color}`;
  const fit=$('#fit');
@@ -969,7 +975,7 @@ function freePrompt(extra){
 Nhiệm vụ: thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài repost, và viết caption Facebook.
 ${brief()}
 ${STYDIR[S.style]?'\n'+STYDIR[S.style]+'\n':''}${extra||''}
-Trả về DUY NHẤT JSON: {"concept":"mô tả ngắn ≤ 20 từ: phong cách, bố cục, nền, tông màu của thiết kế này","html":"...","caption":${capSchema()}} (caption in đậm bằng **...**)
+Trả về DUY NHẤT JSON: {"concept":"mô tả ngắn ≤ 20 từ: phong cách, bố cục, nền, tông màu của thiết kế này","html":"...","caption":${capSchema()}} (caption in đậm bằng **...**)${lookText()}
 Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute.
 - CHỈ dùng thuộc tính style inline. Không <style>, không class, không script, không <img>, không url(), không link.
@@ -1000,9 +1006,9 @@ function normCap(c){if(typeof c==="string")return c;c=c||{};const bl=x=>({title:
 function norm(o,lay){
  if(!o||typeof o!=='object')throw{code:'bad'};
  const str=v=>typeof v==='string'?v:v==null?'':String(v);
- if(lay[0]==='free'){if(!str(o.html).trim())throw{code:'bad'};return{kind:S.kind,layout:'free',html:str(o.html),concept:str(o.concept).slice(0,160),caption:normCap(o.caption)}}
+ if(lay[0]==='free'){if(!str(o.html).trim())throw{code:'bad'};return{kind:S.kind,layout:'free',pi:curPi,fp:curPair,html:str(o.html),concept:str(o.concept).slice(0,160),caption:normCap(o.caption)}}
  const items=(Array.isArray(o.items)?o.items:[]).slice(0,6).map(x=>({icon:str(x&&x.icon),title:str(x&&x.title),desc:str(x&&x.desc),value:str(x&&x.value)}));
- return{kind:S.kind,layout:lay.includes(o.layout)?o.layout:lay[0],palette:BR[S.brand].pals.includes(o.palette)?o.palette:BR[S.brand].pals[0],upper:!!o.upper,font:TF[o.font]?o.font:'',bg:BGS.includes(o.bg)&&Math.random()<.6?o.bg:'',kicker:str(o.kicker),ts:Math.min(1.5,Math.max(.8,+o.ts||1)),title:str(o.title),highlight:str(o.highlight),subtitle:str(o.subtitle),center:{title:str(o.center&&o.center.title),sub:str(o.center&&o.center.sub)},items,caption:normCap(o.caption)};
+ return{kind:S.kind,pi:curPi,layout:lay.includes(o.layout)?o.layout:lay[0],palette:BR[S.brand].pals.includes(o.palette)?o.palette:BR[S.brand].pals[0],upper:!!o.upper,font:TF[o.font]?o.font:'',bg:BGS.includes(o.bg)&&Math.random()<.6?o.bg:'',kicker:str(o.kicker),ts:Math.min(1.5,Math.max(.8,+o.ts||1)),title:str(o.title),highlight:str(o.highlight),subtitle:str(o.subtitle),center:{title:str(o.center&&o.center.title),sub:str(o.center&&o.center.sub)},items,caption:normCap(o.caption)};
 }
 function errText(e){const px={badcode:'Sai mã truy cập — chị bấm lại và nhập đúng mã.',rate_limit:'Claude đang quá tải, chị thử lại sau ít phút.',refusal:'Claude từ chối nội dung này, chị đổi nội dung hoặc ảnh rồi thử lại.',server_key:'Máy chủ chưa có khoá Claude hợp lệ.',truncated:'Claude viết quá dài nên bị cắt, chị bấm lại nhé.'}[e&&e.code];if(px)return px;if(e&&e.detail)return 'Lỗi máy chủ Claude ('+e.code+'): '+String(e.detail).slice(0,160);return e&&e.code==='unavailable'?'Claude chỉ chạy khi mở trang này trong claude.ai (đã đăng nhập).':e&&e.code==='not_granted'?'Chị cần cho phép trang dùng Claude (hộp xác nhận lần đầu).':e&&e.code==='rate_limited'?'Đang vượt giới hạn lượt dùng, chị thử lại sau ít phút nhé.':'Claude trả kết quả chưa đúng định dạng, chị bấm lại một lần nữa nhé.'}
 let busy=false;
@@ -1127,6 +1133,33 @@ async function settle(r,redo){
  if(left.length&&S.spec.layout==='free'){try{await redo(`\nBẢN VỪA SỬA (HTML):\n${S.spec.html}\n\nĐÃ THỰC HIỆN YÊU CẦU: ${r} — GIỮ NGUYÊN thay đổi này. Còn lỗi chữ đè/tràn, hãy sửa bằng cách dời hoặc thu nhỏ các phần KHÁC:\n- ${issueText(left)}\nTrả lại JSON đầy đủ.`);left=await mount(true)}catch(e){console.error(e)}}
  if(left.length)await mount();
 }
+let curPi=null;
+/* ---------- Ảnh người thật + luân phiên font + tông sáng ---------- */
+let PEOPLE=LS.get('people',[]);
+function renderPeople(){const el=$('#pplib');if(!el)return;el.innerHTML=PEOPLE.length?PEOPLE.map((u,i)=>`<div><img src="${u}" alt="Ảnh người ${i+1}"><button type="button" class="x" data-ppx="${i}">Bỏ</button></div>`).join(''):'<span class="note" style="grid-column:1/-1">Chưa có ảnh. Chị tải ảnh người thật (ảnh công ty có quyền dùng, ảnh từ Canva/stock đã mua) — web tự chọn luân phiên cho mỗi ảnh.</span>';$('#pplcount').textContent=PEOPLE.length?`(${PEOPLE.length} ảnh trong thư viện)`:'(thư viện trống — tải ảnh ở nút bên cạnh hoặc trong Cài đặt)'}
+async function addPeople(files){let fail=0;for(const f of files){try{const r=await shrink(f,760);const u=await new Promise(res=>{const c=document.createElement('canvas'),im=new Image();im.onload=()=>{const k=Math.min(1,760/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=r.url});PEOPLE.push(u);if(!LS.set('people',PEOPLE)){PEOPLE.pop();fail++}}catch(e){console.error(e)}}
+ renderPeople();if(fail)msg(`Trình duyệt hết chỗ lưu, ${fail} ảnh chưa thêm được — chị bỏ bớt ảnh cũ trong thư viện rồi thử lại.`)}
+function pickPerson(){if(LS.get('pmode','auto')!=='auto'||!PEOPLE.length)return null;const recent=S.hist.slice(0,Math.min(PEOPLE.length-1,4)).map(h=>h.spec&&h.spec.pi);const pool=PEOPLE.map((_,i)=>i).filter(i=>!recent.includes(i));const p=pool.length?pool:PEOPLE.map((_,i)=>i);return p[Math.floor(Math.random()*p.length)]}
+const FPAIRS=[
+ ["'Montserrat' 900 viết hoa, letter-spacing rộng","'Montserrat' 500/700"],
+ ["'Playfair Display' 800 (có chân, sang trọng)","'Be Vietnam Pro' 400/600"],
+ ["'Baloo 2' 800 (chữ tròn, vui)","'Be Vietnam Pro' 600"],
+ ["'Barlow Condensed' 800 viết hoa (nén cao)","'Montserrat' 500/700"],
+ ["'Bricolage Grotesque' 800 (cá tính)","'Be Vietnam Pro' 400/600"],
+ ["'Montserrat' 900 + 1 cụm nhấn ngắn bằng 'Dancing Script' 700 (viết tay)","'Be Vietnam Pro' 600"]];
+function pickPair(){const last=LS.get('fpl',[]);const pool=FPAIRS.map((_,i)=>i).filter(i=>!last.includes(i));const i=pool[Math.floor(Math.random()*pool.length)];LS.set('fpl',[i,...last].slice(0,3));return i}
+let curPair=null;
+function lookText(){if(S.ref)return'';const p=FPAIRS[curPair??(curPair=pickPair())];
+ return `\nBỘ FONT BẮT BUỘC CHO ẢNH NÀY (để các bài không bị giống nhau): tiêu đề dùng ${p[0]}; chữ nội dung/danh sách dùng ${p[1]}. KHÔNG dùng font khác cho tiêu đề.
+MÀU SẮC: ưu tiên tông SÁNG — nền trắng/kem/màu pastel rất nhạt làm chủ đạo, kết hợp nhiều màu tươi sáng (vàng chanh, cam, hồng san hô, xanh ngọc, xanh dương sáng) và màu thương hiệu làm điểm nhấn; KHÔNG dùng nền tối/navy/đen trừ khi người dùng yêu cầu.${S.photo?'\nẢNH NGƯỜI THẬT: bắt buộc đặt 1 khung data-photo lớn (khoảng 35–50% diện tích ảnh, VD cột phải hoặc nửa dưới), bo góc mềm hoặc khung tròn/vòm, có thể thêm mảng màu/viền trang trí phía sau người; chữ KHÔNG đè lên ảnh người.':''}\n`}
+const FROT=['montserrat','playfair','baloo','condensed','bricolage','vietnam'];
+function rotFont(sp){if(sp.layout==='free'||S.ref)return sp;const last=S.hist.filter(h=>h.spec&&h.spec.layout!=='free').slice(0,3).map(h=>h.spec.font);if(!sp.font||last.includes(sp.font)){const pool=FROT.filter(f=>!last.includes(f));sp.font=pool[Math.floor(Math.random()*pool.length)]}return sp}
+$('#pplup')?.addEventListener('change',e=>{addPeople([...e.target.files]);e.target.value=''});
+$('#pplup2')?.addEventListener('change',e=>{addPeople([...e.target.files]);e.target.value=''});
+$('#pplib')?.addEventListener('click',e=>{const i=e.target.dataset.ppx;if(i==null)return;PEOPLE.splice(+i,1);LS.set('people',PEOPLE);renderPeople();mount()});
+$('#pmode')&&($('#pmode').value=LS.get('pmode','auto'));
+$('#pmode')?.addEventListener('change',e=>LS.set('pmode',e.target.value));
+$('#ppl')?.addEventListener('click',()=>{if(!PEOPLE.length){msg('Thư viện ảnh người đang trống — chị tải ảnh ở mục "Ảnh người thật" bên trái.');return}const s=S.spec;if(s.pi==null){toast('Ảnh này chưa có khung ảnh người — bấm "Thiết kế" lại để Claude chừa chỗ.');return}s.pi=(s.pi+1)%PEOPLE.length;mount();saveCurrent();toast(`Người ${s.pi+1}/${PEOPLE.length}`)});
 /* ---------- Post Job: Claude ---------- */
 function jStat(){const js=parseJobs(S.jtx),miss=js.filter(j=>!j.url).length,el=$('#jstat');
  el.textContent=!js.length?'':`Đã nhận ${js.length} job`+(miss?` · ${miss} job chưa có link hr1jobs/hr1tech`:' · đủ link ✓');el.classList.toggle('bad',!!miss)}
@@ -1158,7 +1191,7 @@ NỘI DUNG ẢNH:
 - Danh sách vị trí: ${js.length<=10?`hiển thị ĐỦ ${js.length} vị trí`:`hiển thị 9 vị trí đầu + 1 dòng "+${js.length-9} vị trí khác"`}, chép NGUYÊN VĂN tên job, mỗi job 1 dòng (tên dài thì giảm cỡ chữ, tối thiểu 20px, không cắt chữ, không xuống dòng lộn xộn). Danh sách gọn trong 1 khối, khoảng cách dòng đều.
 - Có lời kêu gọi "APPLY NOW" / "ỨNG TUYỂN NGAY" và website ${b.web}.
 Trả về DUY NHẤT JSON: {"concept":"mô tả ngắn ≤ 20 từ: phong cách, bố cục, nền, tông màu của thiết kế này","html":"...","caption":${jCapSchema()}}
-${JCAP_RULE()}
+${JCAP_RULE()}${lookText()}
 Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute (danh sách job có thể dùng flex column bên trong 1 khối).
 - CHỈ dùng thuộc tính style inline. Không <style>, không class, không script, không <img>, không url(), không link.
@@ -1177,13 +1210,14 @@ ${S.set.qa||DEF_QA}`}
 function normJob(o,js){
  if(!o||typeof o!=='object'||typeof o.html!=='string'||!o.html.trim())throw{code:'bad'};
  const c=o.caption||{},h=c.hook||{};
- return{kind:'job',layout:'free',html:o.html,concept:String(o.concept||'').slice(0,160),title:`Tuyển dụng · ${js.length} vị trí`,caption:{job:true,jobs:js,hook:{title:String(h.title||'🔥 CƠ HỘI MỚI – JOB XỊN ĐANG CHỜ BẠN! 🚀'),lines:(Array.isArray(h.lines)?h.lines:[]).map(String).filter(t=>t.trim()).slice(0,2)},outro:String(c.outro||''),hashtags:(Array.isArray(c.hashtags)?c.hashtags:[]).map(String).slice(0,6)}};
+ return{kind:'job',layout:'free',pi:curPi,fp:curPair,html:o.html,concept:String(o.concept||'').slice(0,160),title:`Tuyển dụng · ${js.length} vị trí`,caption:{job:true,jobs:js,hook:{title:String(h.title||'🔥 CƠ HỘI MỚI – JOB XỊN ĐANG CHỜ BẠN! 🚀'),lines:(Array.isArray(h.lines)?h.lines:[]).map(String).filter(t=>t.trim()).slice(0,2)},outro:String(c.outro||''),hashtags:(Array.isArray(c.hashtags)?c.hashtags:[]).map(String).slice(0,6)}};
 }
 function jobGo(){
  S.jtx=$('#jtx').value;const js=parseJobs(S.jtx);
  if(!js.length){msg('Chị dán danh sách job (tên + link) vào ô Danh sách job trước nhé.');$('#jtx').focus();return}
  run($('#go'),'Claude đang thiết kế',async()=>{
   const refNote=S.ref?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo bố cục, tỉ lệ, màu sắc, kiểu thẻ/hoạ tiết của mẫu, nhưng thay bằng danh sách job này. Logo theo thông tin ở trên.'+REFFONT:'';
+  curPair=null;curPi=pickPerson();S.photo=curPi!=null?PEOPLE[curPi]:null;
   S.spec=normJob(await ask(jobPrompt(js,refNote),true),js);S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   const left=await mount();
@@ -1213,11 +1247,12 @@ $('#go').onclick=()=>{
  if(isJob())return jobGo();
  if(!okUrl(S.lvi)&&!okUrl(S.len)&&S.art.trim().length<30){msg('Chị nhập link bài viết (hoặc dán nội dung bài) trước nhé.');$('#lvi').focus();return}
  run($('#go'),'Claude đang thiết kế',async()=>{
+  curPair=null;curPi=pickPerson();S.photo=curPi!=null?PEOPLE[curPi]:null;
   let lay=allowed();
   const free=lay[0]==='free'||!!S.ref;if(free)lay=['free'];
   const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo đúng bố cục, tỉ lệ, phong cách màu sắc, kiểu thẻ/icon/hoạ tiết của mẫu, nhưng thay bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.'+REFFONT:'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
   const o=await ask(free?freePrompt(refNote):specPrompt(refNote),true);
-  S.spec=dedupe(norm(o,lay));S.demo=false;
+  S.spec=rotFont(dedupe(norm(o,lay)));S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   let left=await mount();
   if(left.length&&S.spec.layout==='free'){try{const o2=await ask(freePrompt(`\nBẢN THIẾT KẾ VỪA TẠO (JSON):\n${JSON.stringify(S.spec)}\n\nLỖI THẨM MỸ do hệ thống tự phát hiện — sửa hết, giữ ý tưởng, chỉnh vị trí/cỡ chữ/độ dài chữ, trả lại JSON đầy đủ:\n- ${issueText(left)}`),false);S.spec=norm(o2,['free']);$('#cap').value=S.cap=fullCap(S.spec.caption);await mount()}catch(e){console.error(e)}}
@@ -1329,7 +1364,7 @@ const snap=()=>({brand:S.brand,kind:S.kind,style:S.style,art:S.art,lvi:S.lvi,len
 function start(d){
  if(d&&d.spec){Object.assign(S,{brand:d.brand,kind:d.kind,style:d.style,art:d.art||'',note:d.note||'',lvi:d.lvi||'',len:d.len||'',spec:d.spec,cap:d.cap||'',slot:d.slot||'',demo:!!d.demo});curId=d.curId||null}
  if(!S.cap&&!S.demo)S.cap=fullCap(S.spec.caption);
- $('#cap').value=S.cap;syncForm();renderSet();renderHist();renderMem();mount();
+ $('#cap').value=S.cap;syncForm();renderSet();renderHist();renderMem();renderPeople();mount();
  document.fonts&&document.fonts.ready.then(scale);
 }
 window.claude?.hot?.snapshot?.(snap);
