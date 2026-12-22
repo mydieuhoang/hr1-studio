@@ -26,7 +26,9 @@ header.top{background:var(--acc);color:#fff;padding:18px 20px 16px}
 .hbtn:hover .hlogo{transform:rotate(-12deg) scale(1.06)}
 .hbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .top h1 small{display:block;font-size:14px;font-weight:600;opacity:.85;margin-top:4px}
-.week{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.week{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex-basis:100%;order:3;padding-left:58px}
+.mode{order:2;margin-left:auto}
+@media(max-width:600px){.week{padding-left:0}}
 .week .wk{font-size:13px;opacity:.85;margin-right:4px}
 .slot{border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;min-height:40px;display:flex;align-items:center;gap:6px}
 .slot.on{background:#fff;color:var(--acc);border-color:#fff}
