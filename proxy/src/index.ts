@@ -80,7 +80,8 @@ export default {
     }
     const effort: Effort = body.effort === "low" || body.effort === "medium" || body.effort === "high" ? body.effort : "high";
 
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    // Explicit timeout: lets a larger max_tokens run without streaming (thinking counts toward it).
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 14 * 60 * 1000 });
     const messages: Anthropic.Beta.BetaMessageParam[] = [
       { role: "user", content: [...images, { type: "text", text: prompt }] },
     ];
@@ -93,7 +94,7 @@ export default {
       for (let i = 0; i < 4; i++) {
         res = await client.beta.messages.create({
           model: MODEL,
-          max_tokens: 16000,
+          max_tokens: 32000,
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",
           output_config: { effort },
@@ -105,17 +106,19 @@ export default {
       }
       if (!res) return json({ error: "empty" }, 502, cors);
       if (res.stop_reason === "refusal") return json({ error: "refusal" }, 422, cors);
+      if (res.stop_reason === "max_tokens") console.warn("max_tokens reached");
       const text = res.content
         .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
         .map((b) => b.text)
         .join("");
       return json({ text, stop_reason: res.stop_reason }, 200, cors);
     } catch (err) {
+      console.error("claude call failed:", err instanceof Error ? err.message : String(err));
       if (err instanceof Anthropic.RateLimitError) return json({ error: "rate_limit" }, 429, cors);
       if (err instanceof Anthropic.AuthenticationError) return json({ error: "server_key" }, 500, cors);
       if (err instanceof Anthropic.BadRequestError) return json({ error: "bad_request", detail: err.message }, 400, cors);
-      if (err instanceof Anthropic.APIError) return json({ error: "api", status: err.status }, 502, cors);
-      return json({ error: "server" }, 500, cors);
+      if (err instanceof Anthropic.APIError) return json({ error: "api", status: err.status, detail: err.message }, 502, cors);
+      return json({ error: "server", detail: err instanceof Error ? err.message : String(err) }, 500, cors);
     }
   },
 };

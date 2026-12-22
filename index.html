@@ -764,6 +764,19 @@ let sample=null;
 /* Ngoài claude.ai (bản GitHub): gọi Claude qua máy chủ trung gian, cần mã truy cập */
 const PROXY_URL='https://hr1-studio-proxy.hr1studio.workers.dev';
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+function pickJson(t,stop){
+ let best=null;
+ for(let i=t.indexOf('{');i>=0;i=t.indexOf('{',i+1)){
+  let d=0,s=false,esc=false;
+  for(let j=i;j<t.length;j++){const c=t[j];
+   if(s){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')s=false;continue}
+   if(c==='"')s=true;else if(c==='{')d++;else if(c==='}'&&--d===0){try{const o=JSON.parse(t.slice(i,j+1));if(o&&typeof o==='object'&&(!best||j+1-i>best.n))best={o,n:j+1-i}}catch{}break}
+  }
+  if(best&&best.n>t.length*.5)break;
+ }
+ if(best)return best.o;
+ throw{code:stop==='max_tokens'?'truncated':'nojson',detail:t.slice(0,200)};
+}
 const proxySample={
  limits:async()=>({images:true,webSearch:true}),
  async json(prompt,o={}){
@@ -773,8 +786,8 @@ const proxySample={
   const r=await fetch(PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json','X-Access-Code':code},body:JSON.stringify({prompt,images,webSearch:!!o.webSearch,effort:o.modelTier==='complex'?'high':'medium'})});
   const d=await r.json().catch(()=>({}));
   if(r.status===401){LS.set('code','');throw{code:'badcode'}}
-  if(!r.ok)throw{code:d.error||'server'};
-  const m=String(d.text||'').match(/\{[\s\S]*\}/);if(!m)throw{code:'nojson'};return JSON.parse(m[0]);
+  if(!r.ok){console.error('proxy',r.status,d);throw{code:d.error||'server',detail:d.detail||('HTTP '+r.status)}}
+  return pickJson(String(d.text||''),d.stop_reason);
  }
 };
 async function getSample(){const s=await window.claude?.use?.('sample');if(s)return s;return PROXY_URL?proxySample:null}
@@ -862,7 +875,7 @@ function norm(o,lay){
  const items=(Array.isArray(o.items)?o.items:[]).slice(0,6).map(x=>({icon:str(x&&x.icon),title:str(x&&x.title),desc:str(x&&x.desc),value:str(x&&x.value)}));
  return{kind:S.kind,layout:lay.includes(o.layout)?o.layout:lay[0],palette:BR[S.brand].pals.includes(o.palette)?o.palette:BR[S.brand].pals[0],upper:!!o.upper,font:TF[o.font]?o.font:'',bg:BGS.includes(o.bg)&&Math.random()<.6?o.bg:'',kicker:str(o.kicker),title:str(o.title),highlight:str(o.highlight),subtitle:str(o.subtitle),center:{title:str(o.center&&o.center.title),sub:str(o.center&&o.center.sub)},items,caption:normCap(o.caption)};
 }
-function errText(e){const px={badcode:'Sai mã truy cập — chị bấm lại và nhập đúng mã.',rate_limit:'Claude đang quá tải, chị thử lại sau ít phút.',refusal:'Claude từ chối nội dung này, chị đổi nội dung hoặc ảnh rồi thử lại.',server_key:'Máy chủ chưa có khoá Claude hợp lệ.'}[e&&e.code];if(px)return px;return e&&e.code==='unavailable'?'Claude chỉ chạy khi mở trang này trong claude.ai (đã đăng nhập).':e&&e.code==='not_granted'?'Chị cần cho phép trang dùng Claude (hộp xác nhận lần đầu).':e&&e.code==='rate_limited'?'Đang vượt giới hạn lượt dùng, chị thử lại sau ít phút nhé.':'Claude trả kết quả chưa đúng định dạng, chị bấm lại một lần nữa nhé.'}
+function errText(e){const px={badcode:'Sai mã truy cập — chị bấm lại và nhập đúng mã.',rate_limit:'Claude đang quá tải, chị thử lại sau ít phút.',refusal:'Claude từ chối nội dung này, chị đổi nội dung hoặc ảnh rồi thử lại.',server_key:'Máy chủ chưa có khoá Claude hợp lệ.',truncated:'Claude viết quá dài nên bị cắt, chị bấm lại nhé.'}[e&&e.code];if(px)return px;if(e&&e.detail)return 'Lỗi máy chủ Claude ('+e.code+'): '+String(e.detail).slice(0,160);return e&&e.code==='unavailable'?'Claude chỉ chạy khi mở trang này trong claude.ai (đã đăng nhập).':e&&e.code==='not_granted'?'Chị cần cho phép trang dùng Claude (hộp xác nhận lần đầu).':e&&e.code==='rate_limited'?'Đang vượt giới hạn lượt dùng, chị thử lại sau ít phút nhé.':'Claude trả kết quả chưa đúng định dạng, chị bấm lại một lần nữa nhé.'}
 let busy=false;
 async function run(btn,label,fn){
  if(busy)return;busy=true;const old=btn.textContent;btn.disabled=true;const t0=Date.now();
@@ -1096,7 +1109,7 @@ Trả về JSON: {"options":["phương án 1","phương án 2","phương án 3"]
   const r=sample.json?await sample.json(p,o):JSON.parse((await sample(p,o)).text.match(/\{[\s\S]*\}/)[0]);
   M.opts=(Array.isArray(r.options)?r.options:[r.caption||'']).map(String).filter(Boolean).slice(0,3);M.oi=0;
   if(!M.opts.length)throw new Error('empty');mOptsUI();mSetCap();mmsg((M.src?'✓ Xong: bấm "'+(M.kind==='video'?'Tải video':'Tải PNG')+'" rồi "Copy caption".':'✓ Đã có caption. Thả ảnh/video vào khung để làm bản cuối.')+(o.webSearch?'':' (Phiên này Claude chưa tìm được trend trên web.)'));
- }catch(e){console.error(e);mmsg(e&&e.code==='badcode'?'Sai mã truy cập — chị bấm lại và nhập đúng mã.':e&&e.code==='rate_limit'?'Claude đang quá tải, chị thử lại sau ít phút.':e&&e.code==='unavailable'?'Mở web trong claude.ai để Claude viết caption.':e&&e.code==='declined'?'Chị cần cho phép trang dùng Claude.':'Claude chưa viết được, chị thử lại nhé.')}
+ }catch(e){console.error(e);mmsg(e&&e.code==='badcode'?'Sai mã truy cập — chị bấm lại và nhập đúng mã.':e&&e.code==='rate_limit'?'Claude đang quá tải, chị thử lại sau ít phút.':e&&e.code==='unavailable'?'Mở web trong claude.ai để Claude viết caption.':e&&e.code==='declined'?'Chị cần cho phép trang dùng Claude.':e&&e.detail?errText(e):'Claude chưa viết được, chị thử lại nhé.')}
  finally{b.disabled=$('#mre').disabled=false}
 }
 function mDone(){
