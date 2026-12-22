@@ -455,8 +455,8 @@ const icon=(n,i,poll)=>poll?rx(RXN.includes(n)?n:RXN[i%RXN.length]):(RXN.include
 /* ---------- State ---------- */
 const DEF_GUIDE=`- Tiêu đề: 1 emoji + TIÊU ĐỀ VIẾT HOA (dạng câu hỏi hoặc nhận định), từ khoá/viết tắt quan trọng in đậm.
 - Dòng 1 (ngay dưới tiêu đề): mở bằng 📈, nêu số liệu hoặc ý nổi bật nhất của bài, có nguồn nếu bài có.
-- Các dòng sau: mỗi dòng 1–2 câu, mở bằng 1 emoji (⚠️ vấn đề, 🎯 giải pháp/giá trị, 💡 gợi ý, ✅ lợi ích…).
-- 3–4 dòng, ngắn gọn, giọng chuyên nghiệp. Chỉ dùng thông tin có trong bài, không bịa số liệu.
+- Các dòng sau: mỗi dòng 1 câu (tối đa 2 câu ngắn), mở bằng 1 emoji (⚠️ vấn đề, 💡 gợi ý/kết luận, 🎯 giải pháp/giá trị, ✅ lợi ích…).
+- TỐI ĐA 3 dòng nội dung (thường là 📈 + ⚠️ + 💡); bài ít ý thì 2 dòng. Chọn 3 ý đắt nhất, bỏ ý phụ. Ngắn gọn, giọng chuyên nghiệp. Chỉ dùng thông tin có trong bài, không bịa số liệu.
 - In đậm (**...**) CHỈ: số liệu, tỉ lệ % (đặt cả dấu % trong **...**), và từ KHÔNG dấu (tiếng Anh, tên riêng, viết tắt: SEMICONDUCTOR, CHRO, AI, Korn Ferry). TUYỆT ĐỐI không in đậm chữ tiếng Việt có dấu (Facebook hiển thị lỗi font).
 - Bài nói về nội dung bài viết, không kêu gọi bình chọn/thả cảm xúc.`;
 const DEF_SAMPLE=`[English below]
@@ -517,9 +517,9 @@ const DEF_QA=`1. BỐ CỤC: lưới rõ ràng, căn lề thống nhất, khoả
 11. ICON: icon cảm xúc và icon biểu tượng để trơn, KHÔNG viền màu hay vòng trắng bao ngoài; chỉ thêm bóng đổ nhẹ.
 12. SỐ THỨ TỰ (01, 02…): nằm trọn trong khung ảnh và trong hình tròn của nó, cùng font 'Be Vietnam Pro', tương phản rõ với nền, không bị cắt hay bị thẻ khác che.
 13. TỰ RÀ SOÁT: trước khi trả kết quả, kiểm tra lại từng phần tử theo 12 tiêu chí trên và sửa nếu sai.`;
-const SET0={guide:DEF_GUIDE,qa:DEF_QA,samples:DEF_SAMPLE,sig:{...DEF_SIG},logos:{},v:4};
+const SET0={guide:DEF_GUIDE,qa:DEF_QA,samples:DEF_SAMPLE,sig:{...DEF_SIG},logos:{},v:5};
 const S={brand:'holdings',kind:'poll',style:'auto',art:'',lvi:'',len:'',note:'',spec:DEMO,cap:'',slot:'',demo:true,ref:null,photo:null,hist:LS.get('hist',[]),done:LS.get('done',{}),flip:LS.get('flip',false),
- set:(()=>{const o=LS.get('set',{});return o.v>=2?Object.assign({},SET0,o,o.v===4?{}:{qa:DEF_QA,v:4}):Object.assign({},SET0,{logos:o.logos||{}})})()};
+ set:(()=>{const o=LS.get('set',{});return o.v>=2?Object.assign({},SET0,o,o.v===5?{}:o.v===4?{guide:DEF_GUIDE,v:5}:{qa:DEF_QA,guide:DEF_GUIDE,v:5}):Object.assign({},SET0,{logos:o.logos||{}})})()};
 if(!S.set.sig)S.set.sig={...DEF_SIG};
 
 /* ---------- Caption helpers ---------- */
@@ -858,7 +858,7 @@ ${S.note.trim()?`\nGHI CHÚ CỦA NGƯỜI DÙNG: ${S.note.trim()}`:''}
 BÀI VIẾT:
 ${okUrl(S.lvi)?`Link tiếng Việt: ${okUrl(S.lvi)}\n`:''}${okUrl(S.len)&&S.brand==='holdings'?`Link tiếng Anh: ${okUrl(S.len)}\n`:''}${S.art.trim()?`Nội dung:\n"""\n${S.art.trim()}\n"""`:'(Người dùng chưa dán nội dung: hãy tìm và đọc bài viết tại link trên bằng web search. Nếu không đọc được, chỉ dựa vào chủ đề thể hiện trong đường dẫn, viết chung và không nêu bất kỳ số liệu nào.)'}`;
 }
-const capSchema=()=>`{"vi":{"title":"1 emoji + TIÊU ĐỀ VIẾT HOA","lines":["📈 ...","⚠️ ...","🎯 ..."]}${S.brand==='holdings'?',"en":{"title":"...","lines":["..."]}':''},"hashtags":["${BR[S.brand].tags}","#..."]}`;
+const capSchema=()=>`{"vi":{"title":"1 emoji + TIÊU ĐỀ VIẾT HOA","lines":["📈 ...","⚠️ ...","💡 ..."] (tối đa 3 dòng)}${S.brand==='holdings'?',"en":{"title":"...","lines":["..."]}':''},"hashtags":["${BR[S.brand].tags}","#..."]}`;
 function specPrompt(extra){
  const lay=allowed(),b=BR[S.brand];
  const desc={poll_cycle:'các phương án xếp vòng tròn quanh 1 thông điệp trung tâm (3–6 mục, cần center)',poll_grid:'lưới thẻ phương án (2–6)',poll_steps:'bậc thang đi lên (3–5 mục)',cards:'lưới thẻ có icon (3–6 ý)',steps:'danh sách các bước theo thứ tự (3–6)',cycle:'các ý xếp vòng tròn quanh 1 thông điệp trung tâm (3–6, BẮT BUỘC có center.title ngắn ≤ 18 ký tự)',stats:'số liệu lớn (2–4 mục, mỗi mục BẮT BUỘC có value như "68%", "3x", "120+") – chỉ dùng số có trong bài',poster:'ảnh lẻ: 1 thông điệp/trích dẫn lớn, items 0–4 từ khoá ngắn',split:'so sánh / 2 lời khuyên: đúng 2 items'};
@@ -916,7 +916,7 @@ async function ask(prompt,withRef){
  if(sample.json)return await sample.json(prompt,o);
  const r=await sample(prompt,o);const m=r.text.match(/\{[\s\S]*\}/);return JSON.parse(m[0]);
 }
-function normCap(c){if(typeof c==="string")return c;c=c||{};const bl=x=>({title:String(x&&x.title||""),lines:(x&&Array.isArray(x.lines)?x.lines:[]).map(String)});return{cta:Number.isInteger(c.cta)?c.cta:nextCta(),vi:bl(c.vi),en:bl(c.en),hashtags:(Array.isArray(c.hashtags)?c.hashtags:[]).map(String)}}
+function normCap(c){if(typeof c==="string")return c;c=c||{};const bl=x=>({title:String(x&&x.title||""),lines:(x&&Array.isArray(x.lines)?x.lines:[]).map(String).filter(t=>t.trim()).slice(0,3)});return{cta:Number.isInteger(c.cta)?c.cta:nextCta(),vi:bl(c.vi),en:bl(c.en),hashtags:(Array.isArray(c.hashtags)?c.hashtags:[]).map(String)}}
 function norm(o,lay){
  if(!o||typeof o!=='object')throw{code:'bad'};
  const str=v=>typeof v==='string'?v:v==null?'':String(v);
