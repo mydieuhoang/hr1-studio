@@ -936,7 +936,7 @@ const capSchema=()=>`{"vi":{"title":"1 emoji + TIÊU ĐỀ VIẾT HOA","lines":[
 function specPrompt(extra){
  const lay=allowed(),b=BR[S.brand];
  const desc={poll_cycle:'các phương án xếp vòng tròn quanh 1 thông điệp trung tâm (3–6 mục, cần center)',poll_grid:'lưới thẻ phương án (2–6)',poll_steps:'bậc thang đi lên (3–5 mục)',cards:'lưới thẻ có icon (3–6 ý)',steps:'danh sách các bước theo thứ tự (3–6)',cycle:'các ý xếp vòng tròn quanh 1 thông điệp trung tâm (3–6, BẮT BUỘC có center.title ngắn ≤ 18 ký tự)',stats:'số liệu lớn (2–4 mục, mỗi mục BẮT BUỘC có value như "68%", "3x", "120+") – chỉ dùng số có trong bài',poster:'ảnh lẻ: 1 thông điệp/trích dẫn lớn, items 0–4 từ khoá ngắn',split:'so sánh / 2 lời khuyên: đúng 2 items'};
- return `Bạn là designer + copywriter mạng xã hội của công ty tuyển dụng. Từ bài viết, tạo nội dung cho 1 ảnh vuông 1080x1080 (sẽ dựng bằng template) và caption Facebook.
+ return `${PRO} Bạn đồng thời viết copy cho công ty tuyển dụng. Từ bài viết, tạo nội dung cho 1 ảnh vuông 1080x1080 (sẽ dựng bằng template) và caption Facebook.
 ${brief()}
 ${extra||''}
 Trả về DUY NHẤT 1 object JSON, không giải thích:
@@ -960,7 +960,8 @@ ${S.set.qa||DEF_QA}`;
 }
 function freePrompt(extra){
  const b=BR[S.brand],poll=S.kind==='poll';
- return `Bạn là designer mạng xã hội xuất sắc. Thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài repost, và viết caption Facebook.
+ return `${PRO}
+Nhiệm vụ: thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài repost, và viết caption Facebook.
 ${brief()}
 ${STYDIR[S.style]?'\n'+STYDIR[S.style]+'\n':''}${extra||''}
 Trả về DUY NHẤT JSON: {"concept":"mô tả ngắn ≤ 20 từ: phong cách, bố cục, nền, tông màu của thiết kế này","html":"...","caption":${capSchema()}} (caption in đậm bằng **...**)
@@ -1005,6 +1006,9 @@ async function run(btn,label,fn){
  const tick=setInterval(()=>{btn.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)}s`},500);
  msg('');try{await fn()}catch(e){console.error(e);msg(errText(e))}finally{clearInterval(tick);btn.textContent=old;btn.disabled=false;busy=false}
 }
+/* ---------- Vai designer + bám font ảnh mẫu ---------- */
+const PRO='Bạn là nhà thiết kế (designer) với 15 năm kinh nghiệm trong ngành truyền thông – quảng cáo, chuyên thiết kế ấn phẩm mạng xã hội cho các thương hiệu lớn: tư duy bố cục, phân cấp thông tin, phối màu và typography ở trình độ agency chuyên nghiệp; mọi chi tiết đều có chủ đích, sạch, tinh tế, không rườm rà.';
+const REFFONT='\nFONT CHỮ THEO MẪU (bắt buộc): nhận diện kiểu chữ của từng cấp chữ trong ảnh mẫu (tiêu đề, phụ đề, nội dung, nút/nhãn): có chân hay không chân, nén hay rộng, đậm hay mảnh, viết tay/script, in hoa hay thường, nghiêng, khoảng cách chữ, độ cao dòng, tỉ lệ cỡ chữ giữa các cấp. Áp dụng y như vậy: chọn font gần nhất trong các font được phép (Be Vietnam Pro = không chân hiện đại; Barlow Condensed = không chân nén cao; Bricolage Grotesque = không chân cá tính, đậm nét) rồi chỉnh font-weight, font-style, text-transform, letter-spacing, line-height và cỡ chữ cho giống mẫu nhất. Khi có ảnh mẫu, việc giống mẫu (bố cục, màu, font) được ưu tiên hơn quy tắc không lặp lại thiết kế cũ; chỉ nội dung chữ là mới.';
 /* ---------- Chống trùng thiết kế + biến thể ---------- */
 function fprint(sp){
  if(!sp)return'';
@@ -1066,7 +1070,8 @@ const JCAP_RULE=()=>`CAPTION (hệ thống tự chèn danh sách job + link JD +
 - hashtags: 4–5 cái, cái đầu là ${BR[S.brand].tags}, tiếng Anh không dấu.
 Caption CHỈ viết tiếng Việt (không song ngữ, không bản tiếng Anh); hashtag giữ dạng tiếng Anh không dấu. Không viết link, website, hotline, danh sách job trong caption. Không bịa mức lương, quyền lợi hay tên công ty.`;
 function jobPrompt(js,extra){const b=BR[S.brand],st=S.jstyle!=='auto'&&JSTYDIR[S.jstyle];
- return `Bạn là designer mạng xã hội xuất sắc của ${b.name}. Thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài ĐĂNG TUYỂN DỤNG nhiều vị trí, và viết phần linh hoạt của caption Facebook.
+ return `${PRO} Bạn đang làm cho ${b.name}.
+Nhiệm vụ: thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài ĐĂNG TUYỂN DỤNG nhiều vị trí, và viết phần linh hoạt của caption Facebook.
 ${jBrief(js)}
 ${st?st:`PHONG CÁCH: tự chọn 1 trong các hướng sau cho hợp danh sách và đổi đa dạng giữa các lần: ${Object.values(JSTYDIR).map(x=>x.split(':')[0]).join('; ')}.\n${Object.values(JSTYDIR).join('\n')}`}
 ${extra||''}
@@ -1100,7 +1105,7 @@ function jobGo(){
  S.jtx=$('#jtx').value;const js=parseJobs(S.jtx);
  if(!js.length){msg('Chị dán danh sách job (tên + link) vào ô Danh sách job trước nhé.');$('#jtx').focus();return}
  run($('#go'),'Claude đang thiết kế',async()=>{
-  const refNote=S.ref?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo bố cục, tỉ lệ, màu sắc, kiểu thẻ/hoạ tiết của mẫu, nhưng thay bằng danh sách job này. Logo theo thông tin ở trên.':'';
+  const refNote=S.ref?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo bố cục, tỉ lệ, màu sắc, kiểu thẻ/hoạ tiết của mẫu, nhưng thay bằng danh sách job này. Logo theo thông tin ở trên.'+REFFONT:'';
   S.spec=normJob(await ask(jobPrompt(js,refNote),true),js);S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   const left=await mount();
@@ -1130,7 +1135,7 @@ $('#go').onclick=()=>{
  run($('#go'),'Claude đang thiết kế',async()=>{
   let lay=allowed();
   const free=lay[0]==='free'||!!S.ref;if(free)lay=['free'];
-  const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo đúng bố cục, tỉ lệ, phong cách màu sắc, kiểu thẻ/icon/hoạ tiết của mẫu, nhưng thay bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.':'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
+  const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo đúng bố cục, tỉ lệ, phong cách màu sắc, kiểu thẻ/icon/hoạ tiết của mẫu, nhưng thay bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.'+REFFONT:'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
   const o=await ask(free?freePrompt(refNote):specPrompt(refNote),true);
   S.spec=dedupe(norm(o,lay));S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
