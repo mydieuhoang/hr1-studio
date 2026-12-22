@@ -277,7 +277,7 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
     <textarea id="art" placeholder="Dán nội dung bài vào đây để Claude lấy đúng ý và số liệu…"></textarea>
     <p class="hint">Chỉ cần link là Claude tự đọc bài và thiết kế. Dán nội dung khi muốn số liệu chắc chắn chính xác.</p></div>
     <label class="l" for="pmode">Ảnh người thật <span class="note" id="pplcount" style="font-weight:400"></span></label>
-    <div style="display:flex;gap:8px;align-items:center"><select id="pmode"><option value="auto">Tự chọn từ thư viện ảnh người</option><option value="none">Không dùng ảnh người</option></select><label class="btn" style="white-space:nowrap;cursor:pointer">+ Tải ảnh<input type="file" id="pplup" accept="image/*" multiple hidden></label></div>
+    <div style="display:flex;gap:8px;align-items:center"><select id="pmode"><option value="auto">Có — web tự chèn ảnh người thật phù hợp</option><option value="none">Không dùng ảnh người</option></select></div>
     <label class="l" for="ref">Ảnh mẫu tham khảo (tuỳ chọn)</label>
     <div class="paste" id="pastebox" tabindex="0" role="button" aria-label="Dán ảnh mẫu: bấm vào rồi nhấn Ctrl+V, hoặc kéo thả ảnh"><img id="refimg" alt="" hidden><span id="pastetx"><b>Bấm vào đây rồi nhấn Ctrl+V</b> để dán ảnh vừa chụp/copy.<br>Hoặc kéo thả ảnh vào, hoặc <u style="cursor:pointer;color:var(--acc)">chọn file</u>.</span></div>
     <input type="file" id="ref" accept="image/*" hidden><button type="button" class="x" id="refx" hidden>Bỏ ảnh mẫu</button>
@@ -407,6 +407,7 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
 <div class="modal" id="modal"><div class="bx"><p style="margin:0 0 10px;font-weight:700">Nhấn chuột phải (hoặc giữ) vào ảnh → Lưu ảnh</p><img id="mimg" alt="Ảnh đã xuất"><button type="button" class="btn" id="mclose" style="margin-top:12px">Đóng</button></div></div>
 
 <script src="assets.js"></script>
+<script src="people.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script>
@@ -717,7 +718,7 @@ function mount(ns){
  const dm=!!S.demo;$('#welcome').hidden=!dm;$('#fit').hidden=dm;$('#stnote').hidden=dm;$('.rev').hidden=dm;
  ['#lay','#pal','#bgb','#cpimg','#dl','#ctab','#recap','#copy'].forEach(q=>$(q).disabled=dm);
  if(dm){$('#fit').innerHTML='';return Promise.resolve([])}
- curPi=S.spec.pi??null;curPair=S.spec.fp??null;S.photo=(curPi!=null&&PEOPLE[curPi])||null;
+ curPi=S.spec.pi??null;curPair=S.spec.fp??null;S.photo=photoOf(curPi);
  const s=S.spec,b=BR[S.brand],P=PAL[s.palette]||PAL[b.pals[0]];
  const vars=`--bg:${P.bg};--ink:${P.ink};--ink2:${P.ink2};--p:${P.p};--a:${P.a};--card:${P.card};--logo:${P.dark?'#fff':b.color}`;
  const fit=$('#fit');
@@ -1136,10 +1137,13 @@ async function settle(r,redo){
 let curPi=null;
 /* ---------- Ảnh người thật + luân phiên font + tông sáng ---------- */
 let PEOPLE=LS.get('people',[]);
-function renderPeople(){const el=$('#pplib');if(!el)return;el.innerHTML=PEOPLE.length?PEOPLE.map((u,i)=>`<div><img src="${u}" alt="Ảnh người ${i+1}"><button type="button" class="x" data-ppx="${i}">Bỏ</button></div>`).join(''):'<span class="note" style="grid-column:1/-1">Chưa có ảnh. Chị tải ảnh người thật (ảnh công ty có quyền dùng, ảnh từ Canva/stock đã mua) — web tự chọn luân phiên cho mỗi ảnh.</span>';$('#pplcount').textContent=PEOPLE.length?`(${PEOPLE.length} ảnh trong thư viện)`:'(thư viện trống — tải ảnh ở nút bên cạnh hoặc trong Cài đặt)'}
+function renderPeople(){const el=$('#pplib');if(!el)return;el.innerHTML=PEOPLE.length?PEOPLE.map((u,i)=>`<div><img src="${u}" alt="Ảnh người ${i+1}"><button type="button" class="x" data-ppx="${i}">Bỏ</button></div>`).join(''):'<span class="note" style="grid-column:1/-1">Chưa có ảnh. Chị tải ảnh người thật (ảnh công ty có quyền dùng, ảnh từ Canva/stock đã mua) — web tự chọn luân phiên cho mỗi ảnh.</span>';$('#pplcount').textContent=`(${BUILTIN.length} ảnh có sẵn${PEOPLE.length?` + ${PEOPLE.length} ảnh của chị`:''})`}
 async function addPeople(files){let fail=0;for(const f of files){try{const r=await shrink(f,760);const u=await new Promise(res=>{const c=document.createElement('canvas'),im=new Image();im.onload=()=>{const k=Math.min(1,760/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=r.url});PEOPLE.push(u);if(!LS.set('people',PEOPLE)){PEOPLE.pop();fail++}}catch(e){console.error(e)}}
  renderPeople();if(fail)msg(`Trình duyệt hết chỗ lưu, ${fail} ảnh chưa thêm được — chị bỏ bớt ảnh cũ trong thư viện rồi thử lại.`)}
-function pickPerson(){if(LS.get('pmode','auto')!=='auto'||!PEOPLE.length)return null;const recent=S.hist.slice(0,Math.min(PEOPLE.length-1,4)).map(h=>h.spec&&h.spec.pi);const pool=PEOPLE.map((_,i)=>i).filter(i=>!recent.includes(i));const p=pool.length?pool:PEOPLE.map((_,i)=>i);return p[Math.floor(Math.random()*p.length)]}
+const BUILTIN=window.HR1_PEOPLE||[];
+function photoOf(k){if(k==null)return null;if(typeof k==='number')return PEOPLE[k]||null;const n=+String(k).slice(1);return(k[0]==='b'?BUILTIN[n]&&BUILTIN[n].u:PEOPLE[n])||null}
+function allKeys(){const own=PEOPLE.map((_,i)=>'u'+i);let b=BUILTIN.map((_,i)=>'b'+i);if(S.brand==='tech'){const t=b.filter(k=>BUILTIN[+k.slice(1)].t);if(t.length&&Math.random()<.65)b=t}return[...own,...own,...b]}
+function pickPerson(){if(LS.get('pmode','auto')!=='auto')return null;const keys=allKeys();if(!keys.length)return null;const recent=S.hist.slice(0,8).map(h=>h.spec&&h.spec.pi);const pool=keys.filter(k=>!recent.includes(k));const p=pool.length?pool:keys;return p[Math.floor(Math.random()*p.length)]}
 const FPAIRS=[
  ["'Montserrat' 900 viết hoa, letter-spacing rộng","'Montserrat' 500/700"],
  ["'Playfair Display' 800 (có chân, sang trọng)","'Be Vietnam Pro' 400/600"],
@@ -1159,7 +1163,7 @@ $('#pplup2')?.addEventListener('change',e=>{addPeople([...e.target.files]);e.tar
 $('#pplib')?.addEventListener('click',e=>{const i=e.target.dataset.ppx;if(i==null)return;PEOPLE.splice(+i,1);LS.set('people',PEOPLE);renderPeople();mount()});
 $('#pmode')&&($('#pmode').value=LS.get('pmode','auto'));
 $('#pmode')?.addEventListener('change',e=>LS.set('pmode',e.target.value));
-$('#ppl')?.addEventListener('click',()=>{if(!PEOPLE.length){msg('Thư viện ảnh người đang trống — chị tải ảnh ở mục "Ảnh người thật" bên trái.');return}const s=S.spec;if(s.pi==null){toast('Ảnh này chưa có khung ảnh người — bấm "Thiết kế" lại để Claude chừa chỗ.');return}s.pi=(s.pi+1)%PEOPLE.length;mount();saveCurrent();toast(`Người ${s.pi+1}/${PEOPLE.length}`)});
+$('#ppl')?.addEventListener('click',()=>{const s=S.spec;if(s.pi==null||!$('#ab [data-photo]')){toast('Ảnh này chưa có khung ảnh người — chọn "Có" ở mục Ảnh người thật rồi bấm tạo lại.');return}const keys=[...new Set(allKeys())];let i=keys.indexOf(s.pi);s.pi=keys[(i+1)%keys.length];mount();saveCurrent();toast('Đã đổi người')});
 /* ---------- Post Job: Claude ---------- */
 function jStat(){const js=parseJobs(S.jtx),miss=js.filter(j=>!j.url).length,el=$('#jstat');
  el.textContent=!js.length?'':`Đã nhận ${js.length} job`+(miss?` · ${miss} job chưa có link hr1jobs/hr1tech`:' · đủ link ✓');el.classList.toggle('bad',!!miss)}
@@ -1217,7 +1221,7 @@ function jobGo(){
  if(!js.length){msg('Chị dán danh sách job (tên + link) vào ô Danh sách job trước nhé.');$('#jtx').focus();return}
  run($('#go'),'Claude đang thiết kế',async()=>{
   const refNote=S.ref?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo bố cục, tỉ lệ, màu sắc, kiểu thẻ/hoạ tiết của mẫu, nhưng thay bằng danh sách job này. Logo theo thông tin ở trên.'+REFFONT:'';
-  curPair=null;curPi=pickPerson();S.photo=curPi!=null?PEOPLE[curPi]:null;
+  curPair=null;curPi=pickPerson();S.photo=photoOf(curPi);
   S.spec=normJob(await ask(jobPrompt(js,refNote),true),js);S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   const left=await mount();
@@ -1247,7 +1251,7 @@ $('#go').onclick=()=>{
  if(isJob())return jobGo();
  if(!okUrl(S.lvi)&&!okUrl(S.len)&&S.art.trim().length<30){msg('Chị nhập link bài viết (hoặc dán nội dung bài) trước nhé.');$('#lvi').focus();return}
  run($('#go'),'Claude đang thiết kế',async()=>{
-  curPair=null;curPi=pickPerson();S.photo=curPi!=null?PEOPLE[curPi]:null;
+  curPair=null;curPi=pickPerson();S.photo=photoOf(curPi);
   let lay=allowed();
   const free=lay[0]==='free'||!!S.ref;if(free)lay=['free'];
   const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo đúng bố cục, tỉ lệ, phong cách màu sắc, kiểu thẻ/icon/hoạ tiết của mẫu, nhưng thay bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.'+REFFONT:'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
