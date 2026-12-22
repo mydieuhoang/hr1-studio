@@ -578,7 +578,7 @@ DEMO.caption={vi:{title:'🤖 ỨNG VIÊN CẦN GÌ ĐỂ THÍCH ỨNG **KỶ NG
 
 const DEF_QA=`1. BỐ CỤC: lưới rõ ràng, căn lề thống nhất, khoảng cách giữa các khối đều nhau; lề an toàn tối thiểu 60px ở 4 cạnh; không phần tử nào sát hoặc tràn mép ảnh.
 2. KHÔNG CHỮ ĐÈ: không chữ nào chồng lên chữ khác, icon, logo hay hình minh hoạ; không chữ bị cắt hoặc tràn khỏi thẻ/khung chứa nó.
-3. FONT: dùng 'Be Vietnam Pro' (nội dung), 'Barlow Condensed' (tiêu đề cô đọng) hoặc 'Bricolage Grotesque' (tiêu đề cá tính) — chọn linh hoạt theo nội dung; tối đa 2 font và 3 cỡ chữ chính; dấu tiếng Việt hiển thị đủ, không ngắt dòng giữa một từ.
+3. FONT: nội dung dùng 'Be Vietnam Pro' hoặc 'Montserrat'; tiêu đề chọn linh hoạt theo nội dung: 'Montserrat' (hình học, hiện đại), 'Barlow Condensed' (cô đọng), 'Bricolage Grotesque' (cá tính), 'Playfair Display' (có chân, sang trọng kiểu tạp chí), 'Baloo 2' (tròn, vui, trẻ); 'Dancing Script' (viết tay) chỉ cho 1 cụm nhấn ngắn; tối đa 2 font và 3 cỡ chữ chính; dấu tiếng Việt hiển thị đủ, không ngắt dòng giữa một từ.
 4. THỨ BẬC CHỮ: tiêu đề lớn nhất (60–80px), tiêu đề mục 26–34px, mô tả 20–24px, không chữ nào dưới 18px; tiêu đề tối đa 2 dòng. Linh hoạt, không bắt buộc — có thẩm mỹ là được.
 5. TƯƠNG PHẢN: chữ tối trên nền sáng hoặc chữ trắng trên nền đậm; không đặt chữ lên vùng nhiều chi tiết.
 6. MÀU & ICON: tối đa 3 màu chủ đạo theo bảng màu thương hiệu; icon cùng kích thước, cùng phong cách, thẳng hàng; mỗi phương án bình chọn 1 icon cảm xúc khác nhau.
@@ -589,10 +589,11 @@ const DEF_QA=`1. BỐ CỤC: lưới rõ ràng, căn lề thống nhất, khoả
 11. ICON: icon cảm xúc và icon biểu tượng để trơn, KHÔNG viền màu hay vòng trắng bao ngoài; chỉ thêm bóng đổ nhẹ.
 12. SỐ THỨ TỰ (01, 02…): nằm trọn trong khung ảnh và trong hình tròn của nó, cùng font 'Be Vietnam Pro', tương phản rõ với nền, không bị cắt hay bị thẻ khác che.
 13. TỰ RÀ SOÁT: trước khi trả kết quả, kiểm tra lại từng phần tử theo 12 tiêu chí trên và sửa nếu sai.`;
-const SET0={guide:DEF_GUIDE,qa:DEF_QA,samples:DEF_SAMPLE,sig:{...DEF_SIG},logos:{},v:5};
+const SET0={guide:DEF_GUIDE,qa:DEF_QA,samples:DEF_SAMPLE,sig:{...DEF_SIG},logos:{},v:6};
 const S={mode:'repost',jstyle:LS.get('jstyle','auto'),jtx:'',brand:'holdings',kind:'content',style:'auto',art:'',lvi:'',len:'',note:'',spec:DEMO,cap:'',slot:'',demo:true,ref:null,photo:null,hist:LS.get('hist',[]),done:LS.get('done',{}),flip:LS.get('flip',false),
- set:(()=>{const o=LS.get('set',{});return o.v>=2?Object.assign({},SET0,o,o.v===5?{}:o.v===4?{guide:DEF_GUIDE,v:5}:{qa:DEF_QA,guide:DEF_GUIDE,v:5}):Object.assign({},SET0,{logos:o.logos||{}})})()};
+ set:(()=>{const o=LS.get('set',{});return o.v>=2?Object.assign({},SET0,o,o.v>=5?{}:o.v===4?{guide:DEF_GUIDE,v:5}:{qa:DEF_QA,guide:DEF_GUIDE,v:5}):Object.assign({},SET0,{logos:o.logos||{}})})()};
 if(!S.set.sig)S.set.sig={...DEF_SIG};
+if(!(S.set.v>=6)){S.set.qa=String(S.set.qa||DEF_QA).split("3. FONT: dùng 'Be Vietnam Pro' (nội dung), 'Barlow Condensed' (tiêu đề cô đọng) hoặc 'Bricolage Grotesque' (tiêu đề cá tính) — chọn linh hoạt theo nội dung;").join("3. FONT: nội dung dùng 'Be Vietnam Pro' hoặc 'Montserrat'; tiêu đề chọn linh hoạt theo nội dung: 'Montserrat' (hình học, hiện đại), 'Barlow Condensed' (cô đọng), 'Bricolage Grotesque' (cá tính), 'Playfair Display' (có chân, sang trọng kiểu tạp chí), 'Baloo 2' (tròn, vui, trẻ); 'Dancing Script' (viết tay) chỉ cho 1 cụm nhấn ngắn;");S.set.v=6;LS.set('set',S.set)}
 {const pk=LS.get('pick',null);if(pk&&BR[pk.brand]){S.brand=pk.brand;S.style=pk.style||'auto';S.kind=S.style==='poll'?'poll':'content'}}
 
 /* ---------- Caption helpers ---------- */
@@ -634,7 +635,7 @@ const foot=()=>`<div class="ft">${BR[S.brand].web}</div>`;
 const br=s=>esc(s).replace(/\n/g,'<br>');
 function ttl(s){let t=br(s.title);const h=s.highlight&&esc(s.highlight);if(h&&t.includes(h))t=t.replace(h,`<span class="hl${h.length<=26?' nw':''}">${h}</span>`);return t}
 function fs(t,k=1){const n=String(t||'').length;return Math.round((n<=20?80:n<=32?76:n<=45?68:n<=60?62:56)*k)}
-const TF={vietnam:"'Be Vietnam Pro'",condensed:"'Barlow Condensed'",bricolage:"'Bricolage Grotesque'"};const tff=s=>TF[s.font]?`font-family:${TF[s.font]},sans-serif;`:'';
+const TF={vietnam:"'Be Vietnam Pro'",condensed:"'Barlow Condensed'",bricolage:"'Bricolage Grotesque'",montserrat:"'Montserrat'",playfair:"'Playfair Display'",baloo:"'Baloo 2'"};const tff=s=>TF[s.font]?`font-family:${TF[s.font]},sans-serif;`:'';
 const tt=(s,k=1,cls='')=>`<h1 class="tt ${s.upper?'up':''} ${cls}" data-p="title" style="${tff(s)}font-size:${fs(s.title,k*(s.upper?.92:1))}px">${ttl(s)}</h1>`;
 const head=(s,k=1)=>`<div class="hd">${s.kicker?`<div class="kk" data-p="kicker">${esc(s.kicker)}</div>`:''}${tt(s,k)}${s.subtitle?`<p class="st" data-p="subtitle">${esc(s.subtitle)}</p>`:''}</div>`;
 const T=(i,k,cls='h3')=>`<${cls} data-p="items.${i}.${k}">`;
@@ -727,7 +728,7 @@ function scale(){const st=$('#stage');$('#fit').style.transform=`scale(${st.clie
 const ro=new ResizeObserver(scale);ro.observe($('#stage'));
 
 /* ---------- Kiểm tra thẩm mỹ: chữ đè, tràn, sai font ---------- */
-const OKFONT=/Be Vietnam Pro|Barlow Condensed|Bricolage Grotesque/i;
+const OKFONT=/Be Vietnam Pro|Barlow Condensed|Bricolage Grotesque|Montserrat|Playfair Display|Baloo 2|Dancing Script/i;
 function textEls(ab){const out=new Set(),w=document.createTreeWalker(ab,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const e=n.parentElement;if(e&&!e.closest('svg'))out.add(e)}return[...out]}
 function tRect(e){const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()}
 const short=e=>'"'+(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim().slice(0,40)+'"';
@@ -944,7 +945,7 @@ Trả về DUY NHẤT 1 object JSON, không giải thích:
  "palette": một trong ${JSON.stringify(b.pals)} (đổi đa dạng, hợp nội dung),
  "bg": "${BGS.join("|")}" (kiểu trang trí nền, đổi đa dạng giữa các bài),
  "upper": true|false (tiêu đề in hoa),
- "font": "vietnam|condensed|bricolage" (font tiêu đề, chọn linh hoạt hợp nội dung),
+ "font": "vietnam|condensed|bricolage|montserrat|playfair|baloo" (font tiêu đề, chọn linh hoạt hợp nội dung),
  "kicker": "nhãn nhỏ trên tiêu đề ≤ 28 ký tự, hoặc chuỗi rỗng",
  "title": "tiêu đề ảnh ≤ 55 ký tự, dùng \\n để ngắt dòng đẹp",
  "highlight": "1 cụm từ xuất hiện NGUYÊN VĂN trong title để tô màu nhấn",
@@ -969,7 +970,7 @@ Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute.
 - CHỈ dùng thuộc tính style inline. Không <style>, không class, không script, không <img>, không url(), không link.
 - Được dùng <svg> inline (path, circle, rect, ellipse, polygon, linearGradient, radialGradient) cho hình khối, đường nối, mũi tên, hoạ tiết.
-- Font: font-family:'Be Vietnam Pro' (400/600/800/900) cho chữ; tiêu đề dùng 'Be Vietnam Pro' 900, 'Barlow Condensed' (700/800) hoặc 'Bricolage Grotesque' (700/800). Tiêu đề 60–80px, tối đa 2 dòng; chữ nhỏ nhất 18px. Tương phản rõ.
+- Font (chỉ dùng các font sau, đều có đủ dấu tiếng Việt): 'Be Vietnam Pro' (400/600/800/900) và 'Montserrat' (400–900) cho chữ nội dung; tiêu đề chọn theo tinh thần thiết kế: 'Montserrat' 800/900 (hình học, hiện đại), 'Be Vietnam Pro' 900, 'Barlow Condensed' 700/800 (nén cao), 'Bricolage Grotesque' 700/800 (cá tính), 'Playfair Display' 800 (có chân, sang trọng), 'Baloo 2' 800 (tròn, vui, trẻ); 'Dancing Script' 700 (viết tay) chỉ cho 1 cụm nhấn ngắn như tháng/năm hoặc khẩu hiệu. Tiêu đề 60–80px, tối đa 2 dòng; chữ nhỏ nhất 18px. Tương phản rõ.
 - Chỗ đặt sẵn (hệ thống tự điền nội dung, chỉ cần đặt vị trí/kích thước):
   <div data-logo="color|white" style="position:absolute;top:40px;left:0;right:0;height:40px;display:flex;justify-content:center"></div>  (logo nhỏ gọn, cao 36px — ${b.name}, bắt buộc đúng 1 lần; "white" khi nền chỗ đặt logo tối/đậm màu, "color" khi nền sáng)
   <span data-react="like|love|care|haha|wow|sad|angry" style="position:absolute;...;width:Npx;height:Npx"></span> (icon cảm xúc Facebook chuẩn${poll?', BẮT BUỘC dùng cho mỗi phương án bình chọn, mỗi phương án 1 cảm xúc khác nhau':''})
@@ -1008,7 +1009,7 @@ async function run(btn,label,fn){
 }
 /* ---------- Vai designer + bám font ảnh mẫu ---------- */
 const PRO='Bạn là nhà thiết kế (designer) với 15 năm kinh nghiệm trong ngành truyền thông – quảng cáo, chuyên thiết kế ấn phẩm mạng xã hội cho các thương hiệu lớn: tư duy bố cục, phân cấp thông tin, phối màu và typography ở trình độ agency chuyên nghiệp; mọi chi tiết đều có chủ đích, sạch, tinh tế, không rườm rà.';
-const REFFONT='\nFONT CHỮ THEO MẪU (bắt buộc): nhận diện kiểu chữ của từng cấp chữ trong ảnh mẫu (tiêu đề, phụ đề, nội dung, nút/nhãn): có chân hay không chân, nén hay rộng, đậm hay mảnh, viết tay/script, in hoa hay thường, nghiêng, khoảng cách chữ, độ cao dòng, tỉ lệ cỡ chữ giữa các cấp. Áp dụng y như vậy: chọn font gần nhất trong các font được phép (Be Vietnam Pro = không chân hiện đại; Barlow Condensed = không chân nén cao; Bricolage Grotesque = không chân cá tính, đậm nét) rồi chỉnh font-weight, font-style, text-transform, letter-spacing, line-height và cỡ chữ cho giống mẫu nhất. Khi có ảnh mẫu, việc giống mẫu (bố cục, màu, font) được ưu tiên hơn quy tắc không lặp lại thiết kế cũ; chỉ nội dung chữ là mới.';
+const REFFONT='\nFONT CHỮ THEO MẪU (bắt buộc): nhận diện kiểu chữ của từng cấp chữ trong ảnh mẫu (tiêu đề, phụ đề, nội dung, nút/nhãn): có chân hay không chân, nén hay rộng, đậm hay mảnh, viết tay/script, in hoa hay thường, nghiêng, khoảng cách chữ, độ cao dòng, tỉ lệ cỡ chữ giữa các cấp. Áp dụng y như vậy: chọn font gần nhất trong các font được phép (Be Vietnam Pro = không chân hiện đại; Montserrat = không chân hình học, chữ rộng; Barlow Condensed = không chân nén cao; Bricolage Grotesque = không chân cá tính; Playfair Display = có chân, sang trọng; Baloo 2 = chữ tròn, vui; Dancing Script = viết tay) rồi chỉnh font-weight, font-style, text-transform, letter-spacing, line-height và cỡ chữ cho giống mẫu nhất. Khi có ảnh mẫu, việc giống mẫu (bố cục, màu, font) được ưu tiên hơn quy tắc không lặp lại thiết kế cũ; chỉ nội dung chữ là mới.';
 /* ---------- Chống trùng thiết kế + biến thể ---------- */
 function fprint(sp){
  if(!sp)return'';
@@ -1016,7 +1017,7 @@ function fprint(sp){
  const h=String(sp.html||''),cnt={};
  for(const m of h.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi)){const c=m[0].toLowerCase();if(!/^#(fff|ffffff|000|000000)$/.test(c))cnt[c]=(cnt[c]||0)+1}
  const cols=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]).join(' ');
- const fonts=['Be Vietnam Pro','Barlow Condensed','Bricolage Grotesque'].filter(x=>h.includes(x)).join(', ');
+ const fonts=['Be Vietnam Pro','Montserrat','Barlow Condensed','Bricolage Grotesque','Playfair Display','Baloo 2','Dancing Script'].filter(x=>h.includes(x)).join(', ');
  const c=sp.caption||{},cap=c.job?(c.hook&&c.hook.title):(c.vi&&c.vi.title);
  return `${sp.concept?'ý tưởng: '+sp.concept+' | ':''}màu chính: ${cols||'?'} | font: ${fonts||'?'}${cap?` | câu mở caption: "${cap}"`:''}`;
 }
@@ -1085,7 +1086,7 @@ Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute (danh sách job có thể dùng flex column bên trong 1 khối).
 - CHỈ dùng thuộc tính style inline. Không <style>, không class, không script, không <img>, không url(), không link.
 - Được dùng <svg> inline (path, circle, rect, ellipse, polygon, linearGradient, radialGradient) cho hình khối, hoạ tiết, mã vạch, mũi tên.
-- Font: 'Be Vietnam Pro' (400/600/800/900) cho chữ; tiêu đề có thể dùng 'Be Vietnam Pro' 900, 'Barlow Condensed' (700/800) hoặc 'Bricolage Grotesque' (700/800). Chữ nhỏ nhất 18px. Tương phản rõ.
+- Font (chỉ dùng các font sau, đều có đủ dấu tiếng Việt): 'Be Vietnam Pro' (400/600/800/900) và 'Montserrat' (400–900) cho chữ nội dung; tiêu đề chọn theo tinh thần thiết kế: 'Montserrat' 800/900 (hình học, hiện đại), 'Be Vietnam Pro' 900, 'Barlow Condensed' 700/800 (nén cao), 'Bricolage Grotesque' 700/800 (cá tính), 'Playfair Display' 800 (có chân, sang trọng), 'Baloo 2' 800 (tròn, vui, trẻ); 'Dancing Script' 700 (viết tay) chỉ cho 1 cụm nhấn ngắn như tháng/năm hoặc khẩu hiệu. Chữ nhỏ nhất 18px. Tương phản rõ.
 - Chỗ đặt sẵn (hệ thống tự điền):
   <div data-logo="color|white" style="position:absolute;top:40px;left:0;right:0;height:40px;display:flex;justify-content:center"></div> (logo ${b.name}, bắt buộc đúng 1 lần; "white" khi nền chỗ đặt logo tối, "color" khi nền sáng)
   <span data-react="like|love|care|haha|wow" style="position:absolute;...;width:Npx;height:Npx"></span> (icon cảm xúc, tuỳ chọn để trang trí)
