@@ -129,6 +129,7 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
 .tt{font-weight:900;line-height:1.1;letter-spacing:-.5px;color:var(--ink)}
 .tt.up{text-transform:uppercase}
 .tt .hl{color:var(--p)}
+.tt .hl.nw{white-space:nowrap}
 .st{margin:16px auto 0;font-size:28px;color:var(--ink2);max-width:880px;font-weight:600;line-height:1.35}
 .ft{flex:none;text-align:center;font-size:20px;color:var(--ink2);font-weight:600;margin-top:16px;letter-spacing:.5px}
 .ic{flex:none}
@@ -148,8 +149,7 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
 /* cycle */
 .cy .hd{margin-top:16px}
 .ab svg.arc{position:absolute;inset:0;width:1080px;height:1080px;z-index:1}
-.nd{position:absolute;width:150px;height:150px;border-radius:50%;background:#fff;border:9px solid var(--p);padding:10px;box-shadow:0 0 0 8px rgba(255,255,255,.7),0 16px 30px rgba(0,0,0,.14);z-index:2}
-.nd.alt{border-color:var(--a)}
+.nd{position:absolute;width:150px;height:150px;border-radius:50%;background:transparent;border:0;padding:0;z-index:2}
 .lb{position:absolute;width:272px;text-align:center;z-index:2;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 8px 20px rgba(20,30,60,.10)}
 .lb h3{font-size:22px;font-weight:800;color:var(--p);text-transform:uppercase;line-height:1.15}
 .lb.alt h3{color:var(--a)}
@@ -160,9 +160,10 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
 .ctr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* steps */
 .sl{flex:1;display:flex;flex-direction:column;gap:16px;margin-top:34px;position:relative}
-.sl .ln{position:absolute;left:45px;top:40px;bottom:40px;border-left:4px dashed var(--p);opacity:.45}
+.sl .ln{position:absolute;left:43px;top:40px;bottom:40px;border-left:4px dashed var(--p);opacity:.45}
 .sr{flex:1;display:flex;align-items:center;gap:24px;position:relative}
-.nb{width:92px;height:92px;border-radius:50%;background:var(--p);color:#fff;font:800 40px/1 'Barlow Condensed',sans-serif;display:grid;place-items:center;flex:none;z-index:1;box-shadow:0 0 0 8px rgba(255,255,255,.75)}
+.nb{width:88px;height:88px;border-radius:50%;background:var(--p);color:#fff;font:800 34px/1 'Be Vietnam Pro',sans-serif;letter-spacing:-1px;font-variant-numeric:tabular-nums;display:grid;place-items:center;flex:none;z-index:1;box-shadow:0 10px 22px rgba(0,0,0,.18)}
+.dk .nb{color:#0f1d3f}
 .sr:nth-child(odd) .nb{background:var(--a)}
 .sc{flex:1;align-self:stretch;background:var(--card);border-radius:28px;display:flex;align-items:center;gap:22px;padding:12px 28px;box-shadow:0 12px 30px rgba(20,30,60,.10)}
 .sc .ic{width:76px;height:76px}
@@ -216,7 +217,7 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
 .fr{position:absolute;inset:0}
 .fr [data-react],.fr [data-icon]{display:block}
 .fr [data-photo] img{width:100%;height:100%;object-fit:cover;display:block}
-.dk .nd{background:#fff}
+.dk .nd{background:transparent}
 </style>
 </head>
 <body>
@@ -246,9 +247,9 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
       <label class="l" for="len">Link bài viết tiếng Anh</label>
       <input type="text" id="len" inputmode="url" placeholder="https://hr1vietnam.com/en/news/…">
     </div>
-    <details id="artbox"><summary class="l" style="cursor:pointer">Dán nội dung bài (không bắt buộc)</summary>
+    <div id="artbox"><label class="l" for="art">Dán nội dung bài (không bắt buộc)</label>
     <textarea id="art" placeholder="Dán nội dung bài vào đây để Claude lấy đúng ý và số liệu…"></textarea>
-    <p class="hint">Chỉ cần link là Claude tự đọc bài và thiết kế. Dán nội dung khi muốn số liệu chắc chắn chính xác.</p></details>
+    <p class="hint">Chỉ cần link là Claude tự đọc bài và thiết kế. Dán nội dung khi muốn số liệu chắc chắn chính xác.</p></div>
     <label class="l" for="ref">Ảnh mẫu tham khảo (tuỳ chọn)</label>
     <div class="paste" id="pastebox" tabindex="0" role="button" aria-label="Dán ảnh mẫu: bấm vào rồi nhấn Ctrl+V, hoặc kéo thả ảnh"><img id="refimg" alt="" hidden><span id="pastetx"><b>Bấm vào đây rồi nhấn Ctrl+V</b> để dán ảnh vừa chụp/copy.<br>Hoặc kéo thả ảnh vào, hoặc <u style="cursor:pointer;color:var(--acc)">chọn file</u>.</span></div>
     <input type="file" id="ref" accept="image/*" hidden><button type="button" class="x" id="refx" hidden>Bỏ ảnh mẫu</button>
@@ -500,10 +501,14 @@ const DEF_QA=`1. BỐ CỤC: lưới rõ ràng, căn lề thống nhất, khoả
 6. MÀU & ICON: tối đa 3 màu chủ đạo theo bảng màu thương hiệu; icon cùng kích thước, cùng phong cách, thẳng hàng; mỗi phương án bình chọn 1 icon cảm xúc khác nhau.
 7. LOGO: nhỏ gọn (cao khoảng 36px), đặt trên cùng chính giữa hoặc góc trái, không quá 30% chiều ngang, không bị che.
 8. CHỮ NGẮN: mỗi thẻ tối đa 2 dòng tiêu đề + 2 dòng mô tả; ưu tiên ít chữ, nhiều khoảng trắng.
-9. TỰ RÀ SOÁT: trước khi trả kết quả, kiểm tra lại từng phần tử theo 8 tiêu chí trên và sửa nếu sai.`;
-const SET0={guide:DEF_GUIDE,qa:DEF_QA,samples:DEF_SAMPLE,sig:{...DEF_SIG},logos:{},v:3};
+9. TIÊU ĐỀ: tối đa 2 dòng (dài thì rút gọn chữ, không để rớt dòng thứ 3); cụm chữ nổi bật nằm trọn trên 1 dòng, không tách đôi; tiêu đề và dòng phụ cách nhau ít nhất 16px.
+10. VÒNG TRÒN / QUY TRÌNH: nhãn đặt bên ngoài vòng, không đè lên icon, mũi tên hay chữ giữa; chữ giữa vòng tối đa 2 dòng và nằm gọn trong vòng tròn; mũi tên đi theo đường vòng nối giữa 2 icon, không cắt qua chữ; 5–6 mục thì thu nhỏ icon và nhãn, nới vòng rộng ra.
+11. ICON: icon cảm xúc và icon biểu tượng để trơn, KHÔNG viền màu hay vòng trắng bao ngoài; chỉ thêm bóng đổ nhẹ.
+12. SỐ THỨ TỰ (01, 02…): nằm trọn trong khung ảnh và trong hình tròn của nó, cùng font 'Be Vietnam Pro', tương phản rõ với nền, không bị cắt hay bị thẻ khác che.
+13. TỰ RÀ SOÁT: trước khi trả kết quả, kiểm tra lại từng phần tử theo 12 tiêu chí trên và sửa nếu sai.`;
+const SET0={guide:DEF_GUIDE,qa:DEF_QA,samples:DEF_SAMPLE,sig:{...DEF_SIG},logos:{},v:4};
 const S={brand:'holdings',kind:'poll',style:'auto',art:'',lvi:'',len:'',note:'',spec:DEMO,cap:'',slot:'',demo:true,ref:null,photo:null,hist:LS.get('hist',[]),done:LS.get('done',{}),flip:LS.get('flip',false),
- set:(()=>{const o=LS.get('set',{});return o.v>=2?Object.assign({},SET0,o,o.v===3?{}:{qa:DEF_QA,v:3}):Object.assign({},SET0,{logos:o.logos||{}})})()};
+ set:(()=>{const o=LS.get('set',{});return o.v>=2?Object.assign({},SET0,o,o.v===4?{}:{qa:DEF_QA,v:4}):Object.assign({},SET0,{logos:o.logos||{}})})()};
 if(!S.set.sig)S.set.sig={...DEF_SIG};
 
 /* ---------- Caption helpers ---------- */
@@ -542,7 +547,7 @@ function logo(tone){
 }
 const foot=()=>`<div class="ft">${BR[S.brand].web}</div>`;
 const br=s=>esc(s).replace(/\n/g,'<br>');
-function ttl(s){let t=br(s.title);const h=s.highlight&&esc(s.highlight);if(h&&t.includes(h))t=t.replace(h,`<span class="hl">${h}</span>`);return t}
+function ttl(s){let t=br(s.title);const h=s.highlight&&esc(s.highlight);if(h&&t.includes(h))t=t.replace(h,`<span class="hl${h.length<=26?' nw':''}">${h}</span>`);return t}
 function fs(t,k=1){const n=String(t||'').length;return Math.round((n<=20?80:n<=32?76:n<=45?68:n<=60?62:56)*k)}
 const TF={vietnam:"'Be Vietnam Pro'",condensed:"'Barlow Condensed'",bricolage:"'Bricolage Grotesque'"};const tff=s=>TF[s.font]?`font-family:${TF[s.font]},sans-serif;`:'';
 const tt=(s,k=1,cls='')=>`<h1 class="tt ${s.upper?'up':''} ${cls}" data-p="title" style="${tff(s)}font-size:${fs(s.title,k*(s.upper?.92:1))}px">${ttl(s)}</h1>`;
@@ -647,7 +652,9 @@ function audit(){
  const els=textEls(ab);
  for(const e of els){const f=getComputedStyle(e).fontFamily;if(!OKFONT.test(f.split(',')[0])){e.style.fontFamily="'Be Vietnam Pro',sans-serif";iss.push({e,t:'font'})}}
  const R=els.map(e=>[e,tRect(e)]).filter(([,r])=>r.width>0&&r.height>0);
- const imgs=[...ab.querySelectorAll('img,.li,.nd,.ctr')].filter(i=>!i.closest('.dz')).map(i=>[i,i.getBoundingClientRect()]);
+ const imgs=[...ab.querySelectorAll('img,.li,.nd,.ctr,[data-react],[data-icon],[data-ic]')].filter(i=>!i.closest('.dz')).map(i=>[i,i.getBoundingClientRect()]);
+ if(ab.querySelector('.fr'))for(const el of ab.querySelectorAll('.fr div,.fr span,.fr svg')){const q=el.getBoundingClientRect();if(q.width<40*k||q.width>A.width*.45||q.height>A.height*.45)continue;const cs=getComputedStyle(el);const round=parseFloat(cs.borderTopLeftRadius)>=Math.min(q.width,q.height)/k*.3;if((el.tagName==='svg'||round)&&!el.textContent.trim())imgs.push([el,q])}
+ for(const e of ab.querySelectorAll('.tt,[data-p="title"]')){const cs=getComputedStyle(e),lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.1;if(e.offsetHeight>lh*2.4&&parseFloat(cs.fontSize)>46)iss.push({e,t:'lines'})}
  for(const[e,r]of R){
   if(r.left<A.left-tol||r.right>A.right+tol||r.top<A.top-tol||r.bottom>A.bottom+tol){iss.push({e,t:'out'});continue}
   let p=e.parentElement;while(p&&p!==ab){const cs=getComputedStyle(p);if(cs.overflow!=='visible'||/\b(cd|sc|sx|pa|bx|lb|ctr|kk)\b/.test(p.className)){const q=p.getBoundingClientRect();if(r.left<q.left-tol||r.right>q.right+tol||r.top<q.top-tol||r.bottom>q.bottom+tol){iss.push({e,t:'clip'});break}if(cs.overflow!=='visible')break}p=p.parentElement}
@@ -719,7 +726,7 @@ async function qa(){
  $('#stnote').textContent=left.length?`⚠ Còn ${left.length} chỗ chữ đè/tràn — bấm "Bố cục khác" hoặc ghi yêu cầu chỉnh bên dưới.`:'✓ Đã tự kiểm tra: không chữ đè, không tràn khung, đúng font. Bấm vào chữ để sửa trực tiếp.';
  return left;
 }
-const issueText=iss=>iss.slice(0,12).map(x=>x.t==='overlap'?`${short(x.e)} đè lên ${short(x.o)}`:x.t==='icon'?`${short(x.e)} đè lên icon/hình`:x.t==='out'?`${short(x.e)} tràn ra ngoài ảnh`:`${short(x.e)} bị tràn/cắt khỏi khung chứa`).join('\n- ');
+const issueText=iss=>iss.slice(0,12).map(x=>x.t==='overlap'?`${short(x.e)} đè lên ${short(x.o)}`:x.t==='icon'?`${short(x.e)} đè lên icon/hình`:x.t==='lines'?`${short(x.e)} dài quá 2 dòng`:x.t==='out'?`${short(x.e)} tràn ra ngoài ảnh`:`${short(x.e)} bị tràn/cắt khỏi khung chứa`).join('\n- ');
 
 $('#fit').addEventListener('input',e=>{
  const el=e.target.closest('[data-p]');if(!el)return;
@@ -882,6 +889,8 @@ Luật HTML:
   ${S.photo?'<div data-photo style="position:absolute;...;overflow:hidden;border-radius:..."></div> (ảnh nhân vật người dùng tải lên — dành 1 vùng lớn, đẹp cho nó)':'(không có ảnh nhân vật — dùng hình khối/hoạ tiết SVG)'}
 - Ghi website ${b.web} nhỏ ở cuối ảnh.
 - Thiết kế hiện đại, sạch, có chiều sâu (gradient nhẹ, bóng đổ mềm, thẻ bo tròn), cân đối, không chữ nào tràn hoặc chồng lên nhau.
+- Mỗi hình tròn/khối trang trí hay icon KHÔNG chứa chữ: thêm thuộc tính data-ic="1" để hệ thống kiểm tra chữ đè.
+- Vòng tròn quy trình: tính toạ độ cẩn thận — bán kính vòng đủ lớn để nhãn nằm ngoài vòng, không nhãn nào chồng lên icon, mũi tên hay chữ trung tâm.
 
 TIÊU CHUẨN THẨM MỸ:
 ${S.set.qa||DEF_QA}`;
