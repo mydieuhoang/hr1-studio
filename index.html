@@ -1010,6 +1010,65 @@ async function run(btn,label,fn){
 /* ---------- Vai designer + bám font ảnh mẫu ---------- */
 const PRO='Bạn là nhà thiết kế (designer) với 15 năm kinh nghiệm trong ngành truyền thông – quảng cáo, chuyên thiết kế ấn phẩm mạng xã hội cho các thương hiệu lớn: tư duy bố cục, phân cấp thông tin, phối màu và typography ở trình độ agency chuyên nghiệp; mọi chi tiết đều có chủ đích, sạch, tinh tế, không rườm rà.';
 const REFFONT='\nFONT CHỮ THEO MẪU (bắt buộc): nhận diện kiểu chữ của từng cấp chữ trong ảnh mẫu (tiêu đề, phụ đề, nội dung, nút/nhãn): có chân hay không chân, nén hay rộng, đậm hay mảnh, viết tay/script, in hoa hay thường, nghiêng, khoảng cách chữ, độ cao dòng, tỉ lệ cỡ chữ giữa các cấp. Áp dụng y như vậy: chọn font gần nhất trong các font được phép (Be Vietnam Pro = không chân hiện đại; Montserrat = không chân hình học, chữ rộng; Barlow Condensed = không chân nén cao; Bricolage Grotesque = không chân cá tính; Playfair Display = có chân, sang trọng; Baloo 2 = chữ tròn, vui; Dancing Script = viết tay) rồi chỉnh font-weight, font-style, text-transform, letter-spacing, line-height và cỡ chữ cho giống mẫu nhất. Khi có ảnh mẫu, việc giống mẫu (bố cục, màu, font) được ưu tiên hơn quy tắc không lặp lại thiết kế cũ; chỉ nội dung chữ là mới.';
+/* ---------- Đổi nhanh 1 chạm cho thiết kế tự do ---------- */
+const hx=n=>Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0');
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!==m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
+function hsl2rgb(h,s,l){h=((h%360)+360)%360/360;if(!s)return[l*255,l*255,l*255];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return 255*(t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p)};return[f(h+1/3),f(h),f(h-1/3)]}
+function parseCol(c){c=c.trim();let m;
+ if(m=c.match(/^#([0-9a-f]{3,8})$/i)){let x=m[1];if(x.length<6)x=[...x].map(ch=>ch+ch).join('');return[parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16),x.length>=8?parseInt(x.slice(6,8),16)/255:1]}
+ if(m=c.match(/^rgba?\(([^)]+)\)$/i)){const p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);return[p[0],p[1],p[2],p[3]??1]}
+ if(m=c.match(/^hsla?\(([^)]+)\)$/i)){const p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);const[r,g,b]=hsl2rgb(p[0],p[1]/100,p[2]/100);return[r,g,b,p[3]??1]}
+ return null}
+const COLRE=/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi;
+function shiftCol(c,deg){const v=parseCol(c);if(!v)return c;const[h,s,l]=rgb2hsl(v[0],v[1],v[2]);if(s<.15||l>.96||l<.06)return c;const[r,g,b]=hsl2rgb(h+deg,s,l);return v[3]<1?`rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${+v[3].toFixed(3)})`:'#'+hx(r)+hx(g)+hx(b)}
+function editHtml(html,fn){const d=new DOMParser().parseFromString('<!doctype html><body>'+html,'text/html');const root=d.body.firstElementChild;if(!root)return html;fn(root,d);return d.body.innerHTML}
+function recolor(html,deg){return editHtml(html,root=>{for(const e of [root,...root.querySelectorAll('*')]){if(e.closest('[data-logo],[data-react],[data-photo]'))continue;
+ const st=e.getAttribute('style');if(st)e.setAttribute('style',st.replace(COLRE,c=>shiftCol(c,deg)));
+ for(const a of['fill','stroke','stop-color','color','flood-color','data-st0'])if(e.hasAttribute(a))e.setAttribute(a,e.getAttribute(a).replace(COLRE,c=>shiftCol(c,deg)))}})}
+function mainHue(html){const cnt={};for(const m of String(html).matchAll(COLRE)){const v=parseCol(m[0]);if(!v)continue;const[h,s,l]=rgb2hsl(v[0],v[1],v[2]);if(s<.2||l>.92||l<.08)continue;const k=Math.round(h/15)*15;cnt[k]=(cnt[k]||0)+1}const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];return top?+top[0]:0}
+const BGP={
+ dark:[h=>[`linear-gradient(135deg,hsl(${h},70%,30%),hsl(${h+30},65%,13%))`,''],
+  h=>[`radial-gradient(circle at 18% 12%,hsl(${h},75%,42%),hsl(${h},70%,12%) 72%)`,'rings'],
+  h=>[`hsl(${h},55%,17%)`,'dots'],
+  h=>[`linear-gradient(160deg,hsl(${h-25},70%,34%),hsl(${h+35},60%,18%))`,'blobs']],
+ light:[h=>[`linear-gradient(135deg,hsl(${h},85%,97%),hsl(${h+40},70%,89%))`,''],
+  h=>[`radial-gradient(circle at 82% 10%,hsl(${h},85%,88%),#ffffff 62%)`,'rings'],
+  h=>[`#fffaf5`,'grid'],
+  h=>[`hsl(${h},60%,95%)`,'blobs']]};
+function decoSvg(kind,h,dark){const c=dark?'rgba(255,255,255,.08)':`hsla(${h},60%,45%,.10)`;let g='';
+ if(kind==='dots')for(let y=30;y<1080;y+=60)for(let x=30;x<1080;x+=60)g+=`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`;
+ else if(kind==='grid'){for(let i=0;i<=1080;i+=72)g+=`<path d="M${i} 0V1080M0 ${i}H1080" stroke="${c}" stroke-width="2"/>`}
+ else if(kind==='rings')g=`<circle cx="960" cy="120" r="260" fill="none" stroke="${c}" stroke-width="40"/><circle cx="960" cy="120" r="400" fill="none" stroke="${c}" stroke-width="16"/><circle cx="90" cy="1000" r="180" fill="none" stroke="${c}" stroke-width="28"/>`;
+ else if(kind==='blobs'){const b=dark?'rgba(255,255,255,.07)':`hsla(${h+30},70%,70%,.22)`;g=`<circle cx="980" cy="90" r="260" fill="${b}"/><circle cx="60" cy="980" r="300" fill="${b}"/><circle cx="880" cy="900" r="120" fill="${b}"/>`}
+ return g?`<div data-bgdeco="1" style="position:absolute;left:0;top:0;width:1080px;height:1080px;pointer-events:none"><svg width="1080" height="1080" viewBox="0 0 1080 1080" style="position:absolute;inset:0">${g}</svg></div>`:''}
+function setBg(html,i){return editHtml(html,(root,d)=>{
+ if(!root.hasAttribute('data-st0'))root.setAttribute('data-st0',root.getAttribute('style')||'');
+ const st0=root.getAttribute('data-st0');root.setAttribute('style',st0);root.querySelectorAll(':scope>[data-bgdeco]').forEach(e=>e.remove());
+ if(!i)return;
+ const bl=(st0.match(COLRE)||['#ffffff']).map(c=>parseCol(c)).filter(Boolean).map(v=>rgb2hsl(v[0],v[1],v[2])[2]),dark=bl.reduce((a,b)=>a+b,0)/bl.length<.6,h=mainHue(html);
+ const P=BGP[dark?'dark':'light'],[bg,deco]=P[(i-1)%P.length](h);
+ root.style.background=bg;const dz=decoSvg(deco,h,dark);if(dz){const t=d.createElement('div');t.innerHTML=dz;root.prepend(t.firstElementChild)}})}
+function quickColor(){const s=S.spec;s.hue=((s.hue|0)+1)%6;s.html=recolor(s.html,60);mount();saveCurrent();toast(s.hue?`Màu ${s.hue+1}/6 — bấm tiếp để đổi`:'Đã về màu gốc')}
+function quickBg(){const s=S.spec;s.bgi=((s.bgi|0)+1)%5;s.html=setBg(s.html,s.bgi);mount();saveCurrent();toast(s.bgi?`Nền ${s.bgi+1}/5 — bấm tiếp để đổi`:'Đã về nền gốc')}
+const altsP=new WeakMap();
+async function variantHtml(sp,what){
+ const extra=`\nTHIẾT KẾ HIỆN TẠI (HTML):\n${sp.html}\n\nYÊU CẦU: tạo 1 phiên bản mới với ${what} Trả lại JSON đầy đủ cùng định dạng.`;
+ if(sp.kind==='job'){const js=sp.caption.jobs||parseJobs(S.jtx);return normJob(await ask(jobPrompt(js,extra),false),js).html}
+ const prev=S.style;if(!FREESTY.includes(prev))S.style='free';let o;try{o=await ask(freePrompt(extra),false)}finally{S.style=prev}return norm(o,['free']).html;
+}
+const ALTDIR=['BỐ CỤC hoàn toàn khác bản hiện tại: chia 2 cột hoặc lệch trái–phải (khối chữ một bên, khối hình/danh sách một bên). Giữ nguyên chữ, tông màu và kiểu nền.','BỐ CỤC hoàn toàn khác bản hiện tại: đối xứng qua trục giữa, tiêu đề lớn căn giữa, nội dung xếp thành khối/thẻ cân đối bên dưới. Giữ nguyên chữ, tông màu và kiểu nền.'];
+function prepAlts(sp){
+ if(!sp||sp.layout!=='free')return;sp.alts=[sp.html];sp.ai=0;
+ const p=Promise.allSettled(ALTDIR.map(w=>variantHtml(sp,w).then(h=>{sp.alts.push(h);if(sp===S.spec){saveCurrent();toast(`✓ Đã có sẵn ${sp.alts.length} bố cục — bấm "Bố cục khác" để đổi ngay`)}else LS.set('hist',S.hist)})));
+ altsP.set(sp,p);
+}
+async function quickLayout(btn){
+ const s=S.spec;
+ if((!s.alts||s.alts.length<2)&&altsP.has(s)){const old=btn.textContent;btn.disabled=true;btn.textContent='Đang chuẩn bị…';try{await altsP.get(s)}finally{btn.disabled=false;btn.textContent=old}}
+ if(!s.alts||s.alts.length<2)return freeVariant('lay',btn);
+ s.alts[s.ai|0]=s.html;s.ai=((s.ai|0)+1)%s.alts.length;s.html=s.alts[s.ai];s.hue=0;s.bgi=0;
+ mount();saveCurrent();toast(`Bố cục ${s.ai+1}/${s.alts.length}`);
+}
 /* ---------- Chống trùng thiết kế + biến thể ---------- */
 function fprint(sp){
  if(!sp)return'';
@@ -1112,7 +1171,7 @@ function jobGo(){
   const left=await mount();
   if(left.length){try{const o2=await ask(jobPrompt(js,`\nBẢN THIẾT KẾ VỪA TẠO (HTML):\n${S.spec.html}\n\nLỖI THẨM MỸ do hệ thống tự phát hiện — sửa hết, giữ ý tưởng, chỉnh vị trí/cỡ chữ, trả lại JSON đầy đủ:\n- ${issueText(left)}`),false);const sp=normJob(o2,js);sp.caption=S.spec.caption;S.spec=sp;await mount()}catch(e){console.error(e)}}
   const miss=js.filter(j=>!j.url).length;
-  addHist();if(miss)msg(`Lưu ý: ${miss} job chưa có link, caption đang ghi [thiếu link].`);
+  addHist();prepAlts(S.spec);if(miss)msg(`Lưu ý: ${miss} job chưa có link, caption đang ghi [thiếu link].`);
  });
 }
 function jobRev(r){
@@ -1142,7 +1201,7 @@ $('#go').onclick=()=>{
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   let left=await mount();
   if(left.length&&S.spec.layout==='free'){try{const o2=await ask(freePrompt(`\nBẢN THIẾT KẾ VỪA TẠO (JSON):\n${JSON.stringify(S.spec)}\n\nLỖI THẨM MỸ do hệ thống tự phát hiện — sửa hết, giữ ý tưởng, chỉnh vị trí/cỡ chữ/độ dài chữ, trả lại JSON đầy đủ:\n- ${issueText(left)}`),false);S.spec=norm(o2,['free']);$('#cap').value=S.cap=fullCap(S.spec.caption);await mount()}catch(e){console.error(e)}}
-  addHist();
+  addHist();if(S.spec.layout==='free')prepAlts(S.spec);
  });
 };
 $('#revgo').onclick=()=>{
@@ -1169,9 +1228,9 @@ $('#recap').onclick=()=>{
 };
 
 /* ---------- Layout / palette cycle ---------- */
-$('#lay').onclick=()=>{if(S.spec.layout==='free')return freeVariant('lay',$('#lay'));const ks=Object.keys(S.kind==='poll'||S.spec.kind==='poll'?LAY.poll:LAY.content);const i=ks.indexOf(S.spec.layout);S.spec.layout=ks[(i+1)%ks.length];mount();saveCurrent();toast(LAY[S.spec.kind==='poll'?'poll':'content'][S.spec.layout])};
-$('#pal').onclick=()=>{if(S.spec.layout==='free')return freeVariant('pal',$('#pal'));const ps=BR[S.brand].pals;const i=ps.indexOf(S.spec.palette);S.spec.palette=ps[(i+1)%ps.length];mount();saveCurrent()};
-$('#bgb').onclick=()=>{if(S.spec.layout==='free')return freeVariant('bg',$('#bgb'));const L=bgList(),i=L.indexOf(S.spec.bg);S.spec.bg=L[(i+1)%L.length];LS.set('lastbg',S.spec.bg);mount();saveCurrent()};
+$('#lay').onclick=()=>{if(S.spec.layout==='free')return quickLayout($('#lay'));const ks=Object.keys(S.kind==='poll'||S.spec.kind==='poll'?LAY.poll:LAY.content);const i=ks.indexOf(S.spec.layout);S.spec.layout=ks[(i+1)%ks.length];mount();saveCurrent();toast(LAY[S.spec.kind==='poll'?'poll':'content'][S.spec.layout])};
+$('#pal').onclick=()=>{if(S.spec.layout==='free')return quickColor();const ps=BR[S.brand].pals;const i=ps.indexOf(S.spec.palette);S.spec.palette=ps[(i+1)%ps.length];mount();saveCurrent()};
+$('#bgb').onclick=()=>{if(S.spec.layout==='free')return quickBg();const L=bgList(),i=L.indexOf(S.spec.bg);S.spec.bg=L[(i+1)%L.length];LS.set('lastbg',S.spec.bg);mount();saveCurrent()};
 function renderBg(){$('#bglib').innerHTML=BGLIB.length?BGLIB.map((u,i)=>`<div><img src="${u}" alt="Nền ${i+1}"><button type="button" class="x" data-bgx="${i}">Bỏ</button></div>`).join(''):'<span class="note" style="text-align:left">Chưa có ảnh nền. Web đang dùng 8 kiểu nền trang trí có sẵn.</span>'}
 $('#bgup').onchange=async e=>{for(const f of e.target.files){try{const r=await shrink(f,1080);const u=await new Promise(res=>{const c=document.createElement('canvas'),im=new Image();im.onload=()=>{c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);res(c.toDataURL('image/jpeg',.8))};im.src=r.url});BGLIB.push(u);if(!LS.set('bgs',BGLIB)){BGLIB.pop();msg('Bộ nhớ đầy — bỏ bớt ảnh nền cũ rồi thử lại.');break}}catch{msg('Không đọc được ảnh này.')}}e.target.value='';renderBg();toast('Đã lưu '+BGLIB.length+' ảnh nền')};
 $('#bglib').addEventListener('click',e=>{const i=e.target.dataset.bgx;if(i==null)return;BGLIB.splice(+i,1);LS.set('bgs',BGLIB);renderBg();if(S.spec.bg&&S.spec.bg.startsWith('img'))S.spec.bg='';mount()});
@@ -1213,7 +1272,7 @@ $('#ctab').onclick=()=>{const c=S.spec.caption;if(!c||typeof c!=='object')return
 let curId=null;
 function addHist(){
  const h={id:Date.now().toString(36),t:Date.now(),brand:S.brand,kind:S.spec.kind==='job'?'job':S.kind,jtx:S.spec.kind==='job'?S.jtx:undefined,slot:S.slot,wk:WK,art:S.art.slice(0,4000),lvi:S.lvi,len:S.len,spec:S.spec,cap:S.cap};
- curId=h.id;S.hist.unshift(h);hpage=0;S.hist=S.hist.slice(0,40);
+ curId=h.id;S.hist.unshift(h);hpage=0;S.hist=S.hist.slice(0,40);S.hist.slice(6).forEach(x=>{if(x.spec&&x.spec.alts){x.spec=Object.assign({},x.spec);delete x.spec.alts}});
  if(S.slot){(S.done[WK]??={})[S.slot]=h.id;LS.set('done',S.done)}
  LS.set('hist',S.hist);renderHist();renderWeek();
 }
