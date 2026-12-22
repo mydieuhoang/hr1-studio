@@ -62,6 +62,7 @@ label.l:first-of-type{margin-top:0}
 select,input[type=text],textarea{width:100%;border:1.5px solid var(--line);background:light-dark(#fff,#191513);border-radius:12px;padding:10px 12px;font-size:16px}
 textarea{resize:vertical}
 #art{min-height:190px}
+.mem{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}.mem li{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 #jtx{min-height:220px;font-size:14px;line-height:1.55;white-space:pre;overflow-x:auto}
 .jstat{font-size:13px;font-weight:700;margin:6px 0 0;color:var(--mut)}.jstat.bad{color:#c0392b}
 body.jobmode .nojob,body:not(.jobmode) .onlyjob{display:none!important}
@@ -344,6 +345,8 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
           <textarea class="sig" id="sig_jobs" aria-label="Chữ ký Jobs"></textarea>
           <textarea class="sig" id="sig_tech" aria-label="Chữ ký Tech"></textarea>
         </div>
+        <label class="l">Claude đã ghi nhớ (từ các lần chị bấm "Sửa" — áp dụng cho bài sau)</label>
+        <ul class="mem" id="memlist"></ul>
         <div class="bar" style="margin-top:12px"><button type="button" class="btn pr" id="saveset">Lưu cài đặt</button><button type="button" class="btn" id="resetset">Khôi phục mặc định</button><span class="msg" id="setmsg"></span></div>
       </details>
     </div>
@@ -636,7 +639,7 @@ const br=s=>esc(s).replace(/\n/g,'<br>');
 function ttl(s){let t=br(s.title);const h=s.highlight&&esc(s.highlight);if(h&&t.includes(h))t=t.replace(h,`<span class="hl${h.length<=26?' nw':''}">${h}</span>`);return t}
 function fs(t,k=1){const n=String(t||'').length;return Math.round((n<=20?80:n<=32?76:n<=45?68:n<=60?62:56)*k)}
 const TF={vietnam:"'Be Vietnam Pro'",condensed:"'Barlow Condensed'",bricolage:"'Bricolage Grotesque'",montserrat:"'Montserrat'",playfair:"'Playfair Display'",baloo:"'Baloo 2'"};const tff=s=>TF[s.font]?`font-family:${TF[s.font]},sans-serif;`:'';
-const tt=(s,k=1,cls='')=>`<h1 class="tt ${s.upper?'up':''} ${cls}" data-p="title" style="${tff(s)}font-size:${fs(s.title,k*(s.upper?.92:1))}px">${ttl(s)}</h1>`;
+const tt=(s,k=1,cls='')=>`<h1 class="tt ${s.upper?'up':''} ${cls}" data-p="title" style="${tff(s)}font-size:${fs(s.title,k*(s.upper?.92:1)*(+s.ts||1))}px">${ttl(s)}</h1>`;
 const head=(s,k=1)=>`<div class="hd">${s.kicker?`<div class="kk" data-p="kicker">${esc(s.kicker)}</div>`:''}${tt(s,k)}${s.subtitle?`<p class="st" data-p="subtitle">${esc(s.subtitle)}</p>`:''}</div>`;
 const T=(i,k,cls='h3')=>`<${cls} data-p="items.${i}.${k}">`;
 const isPoll=s=>s.kind==='poll';
@@ -705,7 +708,7 @@ function bgHtml(s){
    return deco;
  }
 }
-function mount(){
+function mount(ns){
  const dm=!!S.demo;$('#welcome').hidden=!dm;$('#fit').hidden=dm;$('#stnote').hidden=dm;$('.rev').hidden=dm;
  ['#lay','#pal','#bgb','#cpimg','#dl','#ctab','#recap','#copy'].forEach(q=>$(q).disabled=dm);
  if(dm){$('#fit').innerHTML='';return Promise.resolve([])}
@@ -722,7 +725,7 @@ function mount(){
  }
  $('#stnote').textContent='Bấm vào chữ trên ảnh để sửa trực tiếp.';
  scale();
- return qa();
+ return qa(ns);
 }
 function scale(){const st=$('#stage');$('#fit').style.transform=`scale(${st.clientWidth/1080})`}
 const ro=new ResizeObserver(scale);ro.observe($('#stage'));
@@ -799,10 +802,10 @@ function layCycle(){
  });
  svg.innerHTML=`<defs>${defs}</defs>${paths}`;
 }
-async function qa(){
+async function qa(ns){
  await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  layCycle();await new Promise(r=>requestAnimationFrame(r));let iss=audit();
- for(let pass=0;pass<10&&iss.some(x=>x.t!=='font');pass++){
+ for(let pass=0;pass<(ns?0:10)&&iss.some(x=>x.t!=='font');pass++){
   const set=new Set();if(iss.some(x=>x.t==='out'||x.t==='clip'))$('#ab').querySelectorAll('.tt,.st,.kk').forEach(e=>set.add(e));for(const x of iss){if(x.t==='font')continue;set.add(x.e);if(x.t==='overlap'&&x.o)set.add(parseFloat(getComputedStyle(x.o).fontSize)>parseFloat(getComputedStyle(x.e).fontSize)?x.o:x.e)}
   for(const e of set){const fz=parseFloat(getComputedStyle(e).fontSize);if(fz>16)e.style.fontSize=(fz*.92).toFixed(1)+'px'}
   await new Promise(r=>requestAnimationFrame(r));layCycle();await new Promise(r=>requestAnimationFrame(r));iss=audit();
@@ -928,7 +931,7 @@ PHONG CÁCH CAPTION:
 ${S.set.guide}
 ${S.set.samples.trim()?`\nCAPTION MẪU (bắt chước giọng văn, cách xuống dòng, ký hiệu):\n${S.set.samples.trim()}\n`:''}
 Yêu cầu caption: chỉ nói về nội dung bài viết, không bịa số liệu, KHÔNG nhắc chuyện bình chọn/thả cảm xúc. KHÔNG viết dòng "Đọc thêm"/"Read more", link, chữ ký, website, hotline (hệ thống tự chèn đúng vị trí). ${S.brand==='holdings'?'Viết 2 bản: tiếng Việt (vi) và tiếng Anh (en) cùng cấu trúc, bản tiếng Anh dịch tự nhiên.':'Chỉ viết bản tiếng Việt (vi).'} Hashtag: 5–6 cái, cái đầu tiên là ${b.tags}, còn lại theo chủ đề bài (tiếng Anh, không dấu).
-${S.note.trim()?`\nGHI CHÚ CỦA NGƯỜI DÙNG: ${S.note.trim()}`:''}
+${S.note.trim()?`\nGHI CHÚ CỦA NGƯỜI DÙNG: ${S.note.trim()}`:''}${memText()}
 
 BÀI VIẾT:
 ${okUrl(S.lvi)?`Link tiếng Việt: ${okUrl(S.lvi)}\n`:''}${okUrl(S.len)&&S.brand==='holdings'?`Link tiếng Anh: ${okUrl(S.len)}\n`:''}${S.art.trim()?`Nội dung:\n"""\n${S.art.trim()}\n"""`:'(Người dùng chưa dán nội dung: hãy tìm và đọc bài viết tại link trên bằng web search. Nếu không đọc được, chỉ dựa vào chủ đề thể hiện trong đường dẫn, viết chung và không nêu bất kỳ số liệu nào.)'}`;
@@ -950,6 +953,7 @@ Trả về DUY NHẤT 1 object JSON, không giải thích:
  "title": "tiêu đề ảnh ≤ 55 ký tự, dùng \\n để ngắt dòng đẹp",
  "highlight": "1 cụm từ xuất hiện NGUYÊN VĂN trong title để tô màu nhấn",
  "subtitle": "≤ 80 ký tự hoặc rỗng",
+ "ts": 1 (hệ số cỡ chữ tiêu đề 0.8–1.5; chỉ đổi khi người dùng yêu cầu chữ tiêu đề to/nhỏ hơn),
  "center": {"title":"≤ 20 ký tự","sub":"≤ 45 ký tự"},
  "items": [{"icon":"${S.kind==='poll'?'like|love|care|haha|wow|sad|angry':ICONS.join('|')}","title":"≤ 24 ký tự","desc":"≤ 50 ký tự","value":"chỉ cho stats"}],
  "caption": ${capSchema()} (in đậm bằng **...**)}
@@ -998,7 +1002,7 @@ function norm(o,lay){
  const str=v=>typeof v==='string'?v:v==null?'':String(v);
  if(lay[0]==='free'){if(!str(o.html).trim())throw{code:'bad'};return{kind:S.kind,layout:'free',html:str(o.html),concept:str(o.concept).slice(0,160),caption:normCap(o.caption)}}
  const items=(Array.isArray(o.items)?o.items:[]).slice(0,6).map(x=>({icon:str(x&&x.icon),title:str(x&&x.title),desc:str(x&&x.desc),value:str(x&&x.value)}));
- return{kind:S.kind,layout:lay.includes(o.layout)?o.layout:lay[0],palette:BR[S.brand].pals.includes(o.palette)?o.palette:BR[S.brand].pals[0],upper:!!o.upper,font:TF[o.font]?o.font:'',bg:BGS.includes(o.bg)&&Math.random()<.6?o.bg:'',kicker:str(o.kicker),title:str(o.title),highlight:str(o.highlight),subtitle:str(o.subtitle),center:{title:str(o.center&&o.center.title),sub:str(o.center&&o.center.sub)},items,caption:normCap(o.caption)};
+ return{kind:S.kind,layout:lay.includes(o.layout)?o.layout:lay[0],palette:BR[S.brand].pals.includes(o.palette)?o.palette:BR[S.brand].pals[0],upper:!!o.upper,font:TF[o.font]?o.font:'',bg:BGS.includes(o.bg)&&Math.random()<.6?o.bg:'',kicker:str(o.kicker),ts:Math.min(1.5,Math.max(.8,+o.ts||1)),title:str(o.title),highlight:str(o.highlight),subtitle:str(o.subtitle),center:{title:str(o.center&&o.center.title),sub:str(o.center&&o.center.sub)},items,caption:normCap(o.caption)};
 }
 function errText(e){const px={badcode:'Sai mã truy cập — chị bấm lại và nhập đúng mã.',rate_limit:'Claude đang quá tải, chị thử lại sau ít phút.',refusal:'Claude từ chối nội dung này, chị đổi nội dung hoặc ảnh rồi thử lại.',server_key:'Máy chủ chưa có khoá Claude hợp lệ.',truncated:'Claude viết quá dài nên bị cắt, chị bấm lại nhé.'}[e&&e.code];if(px)return px;if(e&&e.detail)return 'Lỗi máy chủ Claude ('+e.code+'): '+String(e.detail).slice(0,160);return e&&e.code==='unavailable'?'Claude chỉ chạy khi mở trang này trong claude.ai (đã đăng nhập).':e&&e.code==='not_granted'?'Chị cần cho phép trang dùng Claude (hộp xác nhận lần đầu).':e&&e.code==='rate_limited'?'Đang vượt giới hạn lượt dùng, chị thử lại sau ít phút nhé.':'Claude trả kết quả chưa đúng định dạng, chị bấm lại một lần nữa nhé.'}
 let busy=false;
@@ -1109,6 +1113,20 @@ function freeVariant(k,btn){
   ns.caption=cap;S.spec=ns;S.demo=false;await mount();addHist();toast('Đã tạo bản mới — bản cũ vẫn ở mục Bài đã làm.');
  });
 }
+/* ---------- Sửa theo yêu cầu + ghi nhớ ---------- */
+let MEM=LS.get('mem',[]);
+const memMode=()=>isJob()?'job':'repost';
+function remember(r){const t=r.trim();if(!t)return;const m=memMode();MEM=MEM.filter(x=>!(x.m===m&&x.b===S.brand&&x.t.toLowerCase()===t.toLowerCase()));MEM.unshift({m,b:S.brand,t,d:Date.now()});MEM=MEM.slice(0,30);LS.set('mem',MEM);renderMem()}
+function memText(){const m=memMode(),L=MEM.filter(x=>x.m===m&&(x.b===S.brand||m==='job')).slice(0,12);if(!L.length)return'';
+ return `\nGHI NHỚ TỪ NGƯỜI DÙNG (các lần trước người dùng đã yêu cầu chỉnh như sau — áp dụng luôn cho thiết kế mới khi phù hợp, để không phải sửa lại):\n${L.map(x=>`- ${x.t}${m==='job'?` (${BR[x.b].short})`:''}`).join('\n')}\n`}
+function renderMem(){const el=$('#memlist');if(!el)return;el.innerHTML=MEM.length?MEM.map((x,i)=>`<li><span><b>${x.m==='job'?'Post Job':'Repost'} · ${BR[x.b].short}:</b> ${esc(x.t)}</span><button type="button" class="x" data-memx="${i}">Bỏ</button></li>`).join(''):'<li class="note">Chưa có. Mỗi lần chị bấm "Sửa", yêu cầu sẽ được ghi nhớ ở đây.</li>'}
+$('#memlist')?.addEventListener('click',e=>{const i=e.target.dataset.memx;if(i==null)return;MEM.splice(+i,1);LS.set('mem',MEM);renderMem()});
+const REVRULE=r=>`\n\nYÊU CẦU CHỈNH CỦA NGƯỜI DÙNG: ${r}\nThực hiện yêu cầu này thật RÕ RÀNG, nhìn thấy ngay khi so với bản cũ (VD "chữ lớn lên" = tăng cỡ chữ phần đó ít nhất 30–50%; "đổi màu" = màu khác hẳn). Nếu thiếu chỗ thì dời, sắp xếp lại hoặc thu nhỏ CÁC PHẦN KHÁC — tuyệt đối không thu nhỏ phần được yêu cầu. Giữ nguyên những gì không được yêu cầu đổi. Trả lại JSON đầy đủ cùng định dạng (chỉ đổi caption nếu yêu cầu liên quan).`;
+async function settle(r,redo){
+ let left=await mount(true);
+ if(left.length&&S.spec.layout==='free'){try{await redo(`\nBẢN VỪA SỬA (HTML):\n${S.spec.html}\n\nĐÃ THỰC HIỆN YÊU CẦU: ${r} — GIỮ NGUYÊN thay đổi này. Còn lỗi chữ đè/tràn, hãy sửa bằng cách dời hoặc thu nhỏ các phần KHÁC:\n- ${issueText(left)}\nTrả lại JSON đầy đủ.`);left=await mount(true)}catch(e){console.error(e)}}
+ if(left.length)await mount();
+}
 /* ---------- Post Job: Claude ---------- */
 function jStat(){const js=parseJobs(S.jtx),miss=js.filter(j=>!j.url).length,el=$('#jstat');
  el.textContent=!js.length?'':`Đã nhận ${js.length} job`+(miss?` · ${miss} job chưa có link hr1jobs/hr1tech`:' · đủ link ✓');el.classList.toggle('bad',!!miss)}
@@ -1122,7 +1140,7 @@ function jBrief(js){const b=BR[S.brand];
  return `Thương hiệu: ${b.name} (${b.web}). Màu nhận diện: ${b.color}. Thời điểm đăng: ${jMonth()} (hôm nay ${today()}).
 DANH SÁCH ${js.length} VỊ TRÍ ĐANG TUYỂN (giữ NGUYÊN VĂN tên job, không dịch, không sửa):
 ${js.map((j,i)=>`${i+1}. ${j.name}`).join('\n')}
-${S.note.trim()?`\nGHI CHÚ CỦA NGƯỜI DÙNG: ${S.note.trim()}\n`:''}`}
+${S.note.trim()?`\nGHI CHÚ CỦA NGƯỜI DÙNG: ${S.note.trim()}\n`:''}${memText()}`}
 const JCAP_RULE=()=>`CAPTION (hệ thống tự chèn danh sách job + link JD + chữ ký; bạn CHỈ viết 3 phần linh hoạt, đổi mới mỗi lần, hợp thời điểm đăng và nhóm ngành của danh sách):
 - hook.title: 1 câu mở VIẾT HOA có emoji đầu và cuối (VD "🔥 ĐỪNG BỎ LỠ CƠ HỘI – JOB XỊN ĐANG CHỜ BẠN! 🚀").
 - hook.lines: đúng 1 đoạn 1–2 câu bắt đầu bằng 1 emoji, giọng trẻ trung, thúc giục nhẹ nhàng (VD "💼 Cuối năm không phải lúc để bỏ lỡ những bước tiến mới trong sự nghiệp! …").
@@ -1176,9 +1194,11 @@ function jobGo(){
 }
 function jobRev(r){
  run($('#revgo'),'Đang sửa',async()=>{
-  const js=S.spec.caption.jobs||parseJobs(S.jtx);
-  const o=await ask(jobPrompt(js,`\nTHIẾT KẾ HIỆN TẠI (HTML):\n${S.spec.html}\n\nCAPTION HIỆN TẠI: ${JSON.stringify({hook:S.spec.caption.hook,outro:S.spec.caption.outro,hashtags:S.spec.caption.hashtags})}\n\nYÊU CẦU CHỈNH: ${r}\nGiữ nguyên những gì không được yêu cầu đổi. Trả lại JSON đầy đủ (chỉ đổi caption nếu yêu cầu liên quan).`),false);
-  S.spec=normJob(o,js);S.demo=false;$('#cap').value=S.cap=fullCap(S.spec.caption);$('#rev').value='';mount();addHist();
+  const js=S.spec.caption.jobs||parseJobs(S.jtx),cap=S.spec.caption;
+  const redo=async extra=>{const sp=normJob(await ask(jobPrompt(js,extra),false),js);if(!extra.includes('CAPTION HIỆN TẠI'))sp.caption=S.spec.caption;S.spec=sp};
+  await redo(`\nTHIẾT KẾ HIỆN TẠI (HTML):\n${S.spec.html}\n\nCAPTION HIỆN TẠI: ${JSON.stringify({hook:cap.hook,outro:cap.outro,hashtags:cap.hashtags})}${REVRULE(r)}`);
+  S.demo=false;$('#cap').value=S.cap=fullCap(S.spec.caption);$('#rev').value='';remember(r);
+  await settle(r,redo);addHist();toast('✓ Đã sửa: '+r.slice(0,60));
  });
 }
 function jobRecap(){
@@ -1206,14 +1226,15 @@ $('#go').onclick=()=>{
 };
 $('#revgo').onclick=()=>{
  const r=$('#rev').value.trim();if(!r){$('#rev').focus();return}
+ if(S.demo){msg('Chị tạo ảnh trước rồi mới sửa nhé.');return}
+ if(S.spec.kind==='job')return jobRev(r);
  run($('#revgo'),'Đang sửa',async()=>{
-  if(S.spec.kind==='job')return jobRev(r);
-  const free=S.spec.layout==='free';const cur={...S.spec};
-  const extra=`\nTHIẾT KẾ HIỆN TẠI (JSON):\n${JSON.stringify(cur)}\n\nYÊU CẦU CHỈNH: ${r}\nGiữ nguyên những gì không được yêu cầu đổi. Trả lại JSON đầy đủ cùng định dạng (kể cả caption; chỉ đổi caption nếu yêu cầu liên quan).`;
+  const free=S.spec.layout==='free';const cur={...S.spec};delete cur.alts;delete cur.ai;
   const lay=free?['free']:(S.kind==='poll'?Object.keys(LAY.poll):Object.keys(LAY.content));
-  const prev=S.style;S.style=free?(FREESTY.includes(prev)?prev:'free'):'auto';
-  try{const o=await ask(free?freePrompt(extra):specPrompt(extra),false);S.spec=norm(o,lay)}finally{S.style=prev}
-  S.demo=false;$('#cap').value=S.cap=fullCap(S.spec.caption);$('#rev').value='';mount();addHist();
+  const redo=async extra=>{const prev=S.style;S.style=free?(FREESTY.includes(prev)?prev:'free'):'auto';try{const o=await ask(free?freePrompt(extra):specPrompt(extra),false);const sp=norm(o,lay);if(extra.startsWith('\nBẢN VỪA SỬA'))sp.caption=S.spec.caption;S.spec=sp}finally{S.style=prev}};
+  await redo(`\nTHIẾT KẾ HIỆN TẠI (JSON):\n${JSON.stringify(cur)}${REVRULE(r)}`);
+  S.demo=false;$('#cap').value=S.cap=fullCap(S.spec.caption);$('#rev').value='';remember(r);
+  await settle(r,redo);addHist();toast('✓ Đã sửa: '+r.slice(0,60));
  });
 };
 $('#recap').onclick=()=>{
@@ -1308,7 +1329,7 @@ const snap=()=>({brand:S.brand,kind:S.kind,style:S.style,art:S.art,lvi:S.lvi,len
 function start(d){
  if(d&&d.spec){Object.assign(S,{brand:d.brand,kind:d.kind,style:d.style,art:d.art||'',note:d.note||'',lvi:d.lvi||'',len:d.len||'',spec:d.spec,cap:d.cap||'',slot:d.slot||'',demo:!!d.demo});curId=d.curId||null}
  if(!S.cap&&!S.demo)S.cap=fullCap(S.spec.caption);
- $('#cap').value=S.cap;syncForm();renderSet();renderHist();mount();
+ $('#cap').value=S.cap;syncForm();renderSet();renderHist();renderMem();mount();
  document.fonts&&document.fonts.ready.then(scale);
 }
 window.claude?.hot?.snapshot?.(snap);
