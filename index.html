@@ -77,6 +77,15 @@ textarea{resize:vertical}
 .stage{width:100%;max-width:720px;aspect-ratio:1;margin:0 auto;position:relative;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.18);background:#ddd}
 #fit{position:absolute;left:0;top:0;width:1080px;height:1080px;transform-origin:0 0}
 .note{font-size:13px;color:var(--mut);text-align:center;margin:0}
+.welcome{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:9%;color:var(--ink);background:radial-gradient(120% 90% at 100% 0%,rgba(139,26,43,.10),transparent 60%),radial-gradient(90% 70% at 0% 100%,rgba(139,26,43,.07),transparent 60%),var(--panel)}
+.welcome .wk{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.welcome h3{margin:0;font-size:clamp(22px,3.4vw,34px);line-height:1.15;font-weight:800}
+.welcome p{margin:0;color:var(--mut);font-size:15px;line-height:1.5}
+.welcome ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:w}
+.welcome li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;counter-increment:w}
+.welcome li::before{content:counter(w);flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.welcome li span{color:var(--mut)}
+.welcome .wf{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
 .rev{display:flex;gap:8px}
 .rev input{flex:1}
 #cap{min-height:300px;font-size:15px;line-height:1.55}
@@ -259,13 +268,25 @@ details.set summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44p
         <button type="button" class="btn" id="cpimg">Sao chép ảnh</button>
         <button type="button" class="btn pr" id="dl">Tải PNG</button>
       </div>
-      <div class="stage" id="stage"><div id="fit"></div></div>
+      <div class="stage" id="stage"><div id="fit"></div>
+        <div class="welcome" id="welcome" hidden>
+          <div class="wk">HR1 Repost Studio</div>
+          <h3>Bắt đầu một bài mới</h3>
+          <ol>
+            <li><div>Chọn <b>thương hiệu</b> và <b>loại bài</b> ở cột bên trái.</div></li>
+            <li><div>Dán <b>link bài viết</b> tiếng Việt và tiếng Anh. <span>Không có link thì dán nội dung bài.</span></div></li>
+            <li><div>Có ảnh mẫu thì nhấn <b>Ctrl+V</b> vào ô Ảnh mẫu tham khảo. <span>Không bắt buộc.</span></div></li>
+            <li><div>Bấm <b>Thiết kế ảnh + caption</b>. <span>Claude làm xong trong khoảng 1 phút.</span></div></li>
+          </ol>
+          <div class="wf">Ảnh và caption sẽ hiện ở đây. Bài đã làm được lưu ở mục bên dưới.</div>
+        </div>
+      </div>
       <p class="note" id="stnote">Bấm vào chữ trên ảnh để sửa trực tiếp.</p>
       <div class="rev"><input type="text" id="rev" placeholder="Yêu cầu chỉnh: VD đổi tiêu đề ngắn hơn, dùng tông cam…"><button type="button" class="btn" id="revgo">Sửa</button></div>
     </div>
     <div class="pn">
       <div class="bar"><h2 style="margin:0">Caption</h2><span class="sp"></span><button type="button" class="btn" id="ctab">Đổi lời dẫn link</button><button type="button" class="btn" id="recap">Viết lại</button><button type="button" class="btn pr" id="copy">Copy caption</button></div>
-      <textarea id="cap" style="margin-top:12px" aria-label="Caption"></textarea>
+      <textarea id="cap" style="margin-top:12px" aria-label="Caption" placeholder="Caption song ngữ sẽ hiện ở đây sau khi Claude viết xong."></textarea>
     </div>
     <div class="pn">
       <h2>Bài đã làm</h2>
@@ -593,6 +614,9 @@ function bgHtml(s){
  }
 }
 function mount(){
+ const dm=!!S.demo;$('#welcome').hidden=!dm;$('#fit').hidden=dm;$('#stnote').hidden=dm;$('.rev').hidden=dm;
+ ['#lay','#pal','#bgb','#cpimg','#dl','#ctab','#recap','#copy'].forEach(q=>$(q).disabled=dm);
+ if(dm){$('#fit').innerHTML='';return Promise.resolve([])}
  const s=S.spec,b=BR[S.brand],P=PAL[s.palette]||PAL[b.pals[0]];
  const vars=`--bg:${P.bg};--ink:${P.ink};--ink2:${P.ink2};--p:${P.p};--a:${P.a};--card:${P.card};--logo:${P.dark?'#fff':b.color}`;
  const fit=$('#fit');
@@ -605,9 +629,9 @@ function mount(){
   fit.querySelectorAll('[data-p]').forEach(e=>{e.contentEditable='true';e.spellcheck=false});
  }
  $('#lay').disabled=$('#pal').disabled=s.layout==='free';
- $('#stnote').textContent=(S.demo?'Mẫu minh hoạ (từ ảnh chị gửi). ':'')+'Bấm vào chữ trên ảnh để sửa trực tiếp.';
+ $('#stnote').textContent='Bấm vào chữ trên ảnh để sửa trực tiếp.';
  scale();
- return qa().then(l=>{if(S.demo)$("#stnote").textContent="Mẫu minh hoạ. "+$("#stnote").textContent;return l});
+ return qa();
 }
 function scale(){const st=$('#stage');$('#fit').style.transform=`scale(${st.clientWidth/1080})`}
 const ro=new ResizeObserver(scale);ro.observe($('#stage'));
@@ -995,7 +1019,7 @@ $('#resetset').onclick=()=>{S.set.guide=DEF_GUIDE;S.set.qa=DEF_QA;S.set.samples=
 const snap=()=>({brand:S.brand,kind:S.kind,style:S.style,art:S.art,lvi:S.lvi,len:S.len,note:S.note,spec:S.spec,cap:S.cap,slot:S.slot,demo:S.demo,curId});
 function start(d){
  if(d&&d.spec){Object.assign(S,{brand:d.brand,kind:d.kind,style:d.style,art:d.art||'',note:d.note||'',lvi:d.lvi||'',len:d.len||'',spec:d.spec,cap:d.cap||'',slot:d.slot||'',demo:!!d.demo});curId=d.curId||null}
- if(!S.cap)S.cap=fullCap(DEMO.caption);
+ if(!S.cap&&!S.demo)S.cap=fullCap(S.spec.caption);
  $('#cap').value=S.cap;syncForm();renderSet();renderHist();mount();
  document.fonts&&document.fonts.ready.then(scale);
 }
