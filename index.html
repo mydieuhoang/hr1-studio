@@ -835,7 +835,7 @@ function syncForm(){
  $('#style').innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
  $('#style').value=isJob()?S.jstyle:S.style;
  $('#jtx').value=S.jtx;jStat();
- $('#go').textContent=isJob()?'Tạo ảnh tuyển dụng + caption':'Thiết kế ảnh + caption';
+ $('#go').textContent=isJob()?'Tạo ảnh tuyển dụng + caption':'Thiết kế ảnh + caption';$('#cap').placeholder=isJob()?'Caption tiếng Việt kèm link JD từng job sẽ hiện ở đây.':S.brand==='holdings'?'Caption song ngữ sẽ hiện ở đây sau khi Claude viết xong.':'Caption tiếng Việt sẽ hiện ở đây sau khi Claude viết xong.';
  $('#art').value=S.art;$('#note').value=S.note;$('#lvi').value=S.lvi;$('#len').value=S.len;$('#lenbox').hidden=S.brand!=='holdings';$('#lvil').textContent=S.brand==='holdings'?'Link bài viết tiếng Việt':'Link bài viết';$('#lvi').placeholder='https://'+BR[S.brand].web.replace('www.','')+(S.brand==='holdings'?'/vi/news/…':'/…');
  renderWeek();
 }
@@ -1025,7 +1025,7 @@ const JCAP_RULE=()=>`CAPTION (hệ thống tự chèn danh sách job + link JD +
 - hook.lines: đúng 1 đoạn 1–2 câu bắt đầu bằng 1 emoji, giọng trẻ trung, thúc giục nhẹ nhàng (VD "💼 Cuối năm không phải lúc để bỏ lỡ những bước tiến mới trong sự nghiệp! …").
 - outro: 1 câu kêu gọi khám phá danh sách HOT JOB tại ${BR[S.brand].name} và ứng tuyển, có emoji đầu và cuối.
 - hashtags: 4–5 cái, cái đầu là ${BR[S.brand].tags}, tiếng Anh không dấu.
-Không viết link, website, hotline, danh sách job trong caption. Không bịa mức lương, quyền lợi hay tên công ty.`;
+Caption CHỈ viết tiếng Việt (không song ngữ, không bản tiếng Anh); hashtag giữ dạng tiếng Anh không dấu. Không viết link, website, hotline, danh sách job trong caption. Không bịa mức lương, quyền lợi hay tên công ty.`;
 function jobPrompt(js,extra){const b=BR[S.brand],st=S.jstyle!=='auto'&&JSTYDIR[S.jstyle];
  return `Bạn là designer mạng xã hội xuất sắc của ${b.name}. Thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài ĐĂNG TUYỂN DỤNG nhiều vị trí, và viết phần linh hoạt của caption Facebook.
 ${jBrief(js)}
