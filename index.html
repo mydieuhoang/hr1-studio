@@ -1124,9 +1124,43 @@ async function mSave(blob,name){const d=await window.claude?.use?.('downloads');
 const mPng=()=>{mDraw();return new Promise(r=>mcv.toBlob(r,'image/png'))};
 $('#mdl').onclick=async()=>{if(!M.src){mmsg('Chị dán ảnh/video meme trước nhé.');return}await mSave(await mPng(),mName('png'))};
 $('#mcp').onclick=async()=>{if(!M.src)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':mPng()})]);mmsg('Đã sao chép ảnh — dán thẳng vào Facebook.')}catch{showImg(await mPng())}};
+/* Xuất MP4 chuẩn (có thời lượng) bằng WebCodecs + mp4-muxer; trình duyệt cũ thì dùng MediaRecorder */
+let mMuxLib=null;
+const loadMux=()=>mMuxLib??=new Promise((ok,no)=>{if(window.Mp4Muxer)return ok(window.Mp4Muxer);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js';s.onload=()=>ok(window.Mp4Muxer);s.onerror=()=>{mMuxLib=null;no(new Error('mux lib'))};document.head.append(s)});
+async function mPickVideoCfg(w,h){for(const codec of['avc1.640033','avc1.640028','avc1.4d0033','avc1.4d0028','avc1.42003e']){const c={codec,width:w,height:h,bitrate:8e6,framerate:30,avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch{}}return null}
+async function mAudioBuf(v){try{const ab=await(await fetch(v.currentSrc||v.src)).arrayBuffer();const ac=new OfflineAudioContext(2,44100,44100);return await ac.decodeAudioData(ab)}catch(e){console.warn('no audio track',e);return null}}
+async function mExportMp4(v,onp){
+ const Mx=await loadMux(),w=mcv.width,h=mcv.height;
+ const vcfg=await mPickVideoCfg(w,h);if(!vcfg)throw new Error('no h264');
+ const ab=await mAudioBuf(v);let acfg=null;
+ if(ab&&window.AudioEncoder){for(const codec of['mp4a.40.2','opus']){const c={codec,sampleRate:ab.sampleRate,numberOfChannels:Math.min(2,ab.numberOfChannels),bitrate:160000};try{if((await AudioEncoder.isConfigSupported(c)).supported){acfg=c;break}}catch{}}}
+ const target=new Mx.ArrayBufferTarget();
+ const mux=new Mx.Muxer({target,video:{codec:'avc',width:w,height:h,frameRate:30},...(acfg?{audio:{codec:acfg.codec==='opus'?'opus':'aac',numberOfChannels:acfg.numberOfChannels,sampleRate:acfg.sampleRate}}:{}),fastStart:'in-memory',firstTimestampBehavior:'offset'});
+ let err=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure(vcfg);
+ if(acfg){const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});ae.configure(acfg);
+  const ch=acfg.numberOfChannels,sr=ab.sampleRate,N=ab.length,step=4096;
+  for(let i=0;i<N;i+=step){const n=Math.min(step,N-i),buf=new Float32Array(n*ch);for(let c=0;c<ch;c++)buf.set(ab.getChannelData(Math.min(c,ab.numberOfChannels-1)).subarray(i,i+n),c*n);
+   const d=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:ch,timestamp:Math.round(i/sr*1e6),data:buf});ae.encode(d);d.close()}
+  await ae.flush();ae.close()}
+ // Phát lại video và chụp từng khung theo đúng thời điểm của video
+ v.pause();v.loop=false;v.muted=true;v.currentTime=0;await new Promise(r=>{v.onseeked=r});
+ const dur=v.duration;let last=-1,n=0;
+ await new Promise((ok,no)=>{
+  const grab=t=>{if(err)return no(err);if(t>last+0.004){mDraw();const f=new VideoFrame(mcv,{timestamp:Math.round(t*1e6),duration:Math.round(1e6/30)});ve.encode(f,{keyFrame:n%60===0});f.close();n++;last=t;onp(t/dur)}};
+  const fin=()=>{v.onended=null;grab(v.currentTime);ok()};v.onended=fin;
+  if('requestVideoFrameCallback' in v){const cb=(_,md)=>{grab(md.mediaTime);if(!v.ended&&v.currentTime<dur-0.03)v.requestVideoFrameCallback(cb);else fin()};v.requestVideoFrameCallback(cb)}
+  else{const f=()=>{grab(v.currentTime);if(!v.ended&&v.currentTime<dur-0.03)requestAnimationFrame(f);else fin()};requestAnimationFrame(f)}
+  v.play().catch(no);
+ });
+ await ve.flush();ve.close();if(err)throw err;if(n<2)throw new Error('no frames');
+ mux.finalize();return new Blob([target.buffer],{type:'video/mp4'});
+}
 let mAudio=null;
 $('#mdlv').onclick=async()=>{
  if(M.kind!=='video')return;const v=M.src,btn=$('#mdlv');if(btn.disabled)return;
+ if(window.VideoEncoder&&window.VideoFrame){btn.disabled=true;const o=btn.textContent;mmsg('Đang xuất video, chị giữ tab này mở cho đến khi xong nhé.');
+  try{const blob=await mExportMp4(v,p=>btn.textContent=`Đang xuất ${Math.min(100,Math.round(p*100))}%`);await mSave(blob,mName('mp4'));mmsg(`✓ Đã xuất MP4${isFinite(v.duration)?' dài '+Math.round(v.duration)+' giây':''}.`);return}
+  catch(e){console.warn('webcodecs export failed, fallback',e)}finally{btn.disabled=false;btn.textContent=o;v.loop=true;v.muted=true;v.onseeked=null;v.play().catch(()=>{})}}
  const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
  const type=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));if(!type){mmsg('Trình duyệt này không xuất được video, chị dùng Chrome hoặc Edge nhé.');return}
  btn.disabled=true;const o=btn.textContent;
