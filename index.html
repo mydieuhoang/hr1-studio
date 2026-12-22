@@ -689,7 +689,7 @@ function freeFrag(html){
  f.querySelectorAll('[data-react]').forEach(e=>{e.innerHTML=rx(RXN.includes(e.dataset.react)?e.dataset.react:'like')});
  f.querySelectorAll('[data-icon]').forEach(e=>{e.innerHTML=li(e.dataset.icon).replace('class="li"','class="li" style="background:transparent;box-shadow:none;color:inherit"')});
  f.querySelectorAll('[data-logo]').forEach(e=>{e.innerHTML=logo(/white/i.test(e.dataset.logo)?'white':/color/i.test(e.dataset.logo)?'color':undefined)});
- f.querySelectorAll('[data-photo]').forEach(e=>{if(S.photo){const im=document.createElement('img');im.src=S.photo;im.alt='';e.replaceChildren(im)}else e.remove()});
+ f.querySelectorAll('[data-photo]').forEach(e=>{if(S.photo){const im=document.createElement('img');im.src=S.photo;im.alt='';const pos=/^\d{1,3}% \d{1,3}%$/.test(e.dataset.pos||'')?e.dataset.pos:'50% 30%';im.style.objectPosition=pos;const z=Math.min(4,Math.max(1,+e.dataset.zoom||1));if(z>1){im.style.transform='scale('+z+')';im.style.transformOrigin=pos}e.replaceChildren(im)}else e.remove()});
  return f;
 }
 
@@ -1020,6 +1020,8 @@ async function run(btn,label,fn){
 }
 /* ---------- Vai designer + bám font ảnh mẫu ---------- */
 const PRO='Bạn là nhà thiết kế (designer) với 15 năm kinh nghiệm trong ngành truyền thông – quảng cáo, chuyên thiết kế ấn phẩm mạng xã hội cho các thương hiệu lớn: tư duy bố cục, phân cấp thông tin, phối màu và typography ở trình độ agency chuyên nghiệp; mọi chi tiết đều có chủ đích, sạch, tinh tế, không rườm rà.';
+const REFPHOTO=`\nNGƯỜI/HÌNH TRONG ẢNH MẪU (bắt buộc): nếu ảnh mẫu có người thật hoặc ảnh chụp (VD kỹ sư, thợ hàn, nhà máy), KHÔNG dùng người khác — đặt 1 khung <div data-photo data-pos="X% Y%" data-zoom="Z" style="position:absolute;...;overflow:hidden"></div> cùng vị trí, kích thước, hình dạng như trong mẫu; web sẽ tự hiển thị CHÍNH ảnh mẫu trong khung đó (object-fit:cover). data-pos = toạ độ % tâm vùng người/cảnh trong ảnh mẫu (VD "30% 45%"), data-zoom = mức phóng 1–4 để chỉ lấy đúng vùng người/cảnh, KHÔNG lấy dính chữ cũ của mẫu. Nếu mẫu không có ảnh chụp người/cảnh thì không đặt data-photo.
+MÀU SẮC, BỐ CỤC, FONT: giống mẫu tối đa (bỏ qua mọi gợi ý màu/font mặc định khác); chỉ thay chữ nội dung và logo.\n`;
 const REFFONT='\nFONT CHỮ THEO MẪU (bắt buộc): nhận diện kiểu chữ của từng cấp chữ trong ảnh mẫu (tiêu đề, phụ đề, nội dung, nút/nhãn): có chân hay không chân, nén hay rộng, đậm hay mảnh, viết tay/script, in hoa hay thường, nghiêng, khoảng cách chữ, độ cao dòng, tỉ lệ cỡ chữ giữa các cấp. Áp dụng y như vậy: chọn font gần nhất trong các font được phép (Be Vietnam Pro = không chân hiện đại; Montserrat = không chân hình học, chữ rộng; Barlow Condensed = không chân nén cao; Bricolage Grotesque = không chân cá tính; Playfair Display = có chân, sang trọng; Baloo 2 = chữ tròn, vui; Dancing Script = viết tay) rồi chỉnh font-weight, font-style, text-transform, letter-spacing, line-height và cỡ chữ cho giống mẫu nhất. Khi có ảnh mẫu, việc giống mẫu (bố cục, màu, font) được ưu tiên hơn quy tắc không lặp lại thiết kế cũ; chỉ nội dung chữ là mới.';
 /* ---------- Đổi nhanh 1 chạm cho thiết kế tự do ---------- */
 const hx=n=>Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0');
@@ -1135,15 +1137,17 @@ async function settle(r,redo){
  if(left.length)await mount();
 }
 let curPi=null;
+function smallRef(){return new Promise(res=>{if(!S.ref){res(null);return}const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res(null);im.src=S.ref.url})}
 /* ---------- Ảnh người thật + luân phiên font + tông sáng ---------- */
 let PEOPLE=LS.get('people',[]);
 function renderPeople(){const el=$('#pplib');if(!el)return;el.innerHTML=PEOPLE.length?PEOPLE.map((u,i)=>`<div><img src="${u}" alt="Ảnh người ${i+1}"><button type="button" class="x" data-ppx="${i}">Bỏ</button></div>`).join(''):'<span class="note" style="grid-column:1/-1">Chưa có ảnh. Chị tải ảnh người thật (ảnh công ty có quyền dùng, ảnh từ Canva/stock đã mua) — web tự chọn luân phiên cho mỗi ảnh.</span>';$('#pplcount').textContent=`(${BUILTIN.length} ảnh có sẵn${PEOPLE.length?` + ${PEOPLE.length} ảnh của chị`:''})`}
 async function addPeople(files){let fail=0;for(const f of files){try{const r=await shrink(f,760);const u=await new Promise(res=>{const c=document.createElement('canvas'),im=new Image();im.onload=()=>{const k=Math.min(1,760/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=r.url});PEOPLE.push(u);if(!LS.set('people',PEOPLE)){PEOPLE.pop();fail++}}catch(e){console.error(e)}}
  renderPeople();if(fail)msg(`Trình duyệt hết chỗ lưu, ${fail} ảnh chưa thêm được — chị bỏ bớt ảnh cũ trong thư viện rồi thử lại.`)}
 const BUILTIN=window.HR1_PEOPLE||[];
-function photoOf(k){if(k==null)return null;if(typeof k==='number')return PEOPLE[k]||null;const n=+String(k).slice(1);return(k[0]==='b'?BUILTIN[n]&&BUILTIN[n].u:PEOPLE[n])||null}
+function photoOf(k){if(k==null)return null;if(k==='r')return S.spec.rimg||(S.ref&&S.ref.url)||null;if(typeof k==='number')return PEOPLE[k]||null;const n=+String(k).slice(1);return(k[0]==='b'?BUILTIN[n]&&BUILTIN[n].u:PEOPLE[n])||null}
 function allKeys(){const own=PEOPLE.map((_,i)=>'u'+i);let b=BUILTIN.map((_,i)=>'b'+i);if(S.brand==='tech'){const t=b.filter(k=>BUILTIN[+k.slice(1)].t);if(t.length&&Math.random()<.65)b=t}return[...own,...own,...b]}
-function pickPerson(){if(LS.get('pmode','auto')!=='auto')return null;const keys=allKeys();if(!keys.length)return null;const recent=S.hist.slice(0,8).map(h=>h.spec&&h.spec.pi);const pool=keys.filter(k=>!recent.includes(k));const p=pool.length?pool:keys;return p[Math.floor(Math.random()*p.length)]}
+const TECHJOB=/kỹ sư|ky su|engineer|cơ khí|co khi|sản xuất|san xuat|production|xưởng|nhà máy|factory|plant|kỹ thuật viên|technician|thợ|welder|hàn|electropolish|vận hành|operator|maintenance|bảo trì|lái xe|driver|kho|warehouse|logistics|công trường|xây dựng|construction|điện|electric|mechanical|QA\/QC|QC|HSE/i;
+function pickPerson(){if(S.ref)return 'r';if(LS.get('pmode','auto')!=='auto')return null;if(isJob()&&TECHJOB.test(S.jtx||''))return null;const keys=allKeys();if(!keys.length)return null;const recent=S.hist.slice(0,8).map(h=>h.spec&&h.spec.pi);const pool=keys.filter(k=>!recent.includes(k));const p=pool.length?pool:keys;return p[Math.floor(Math.random()*p.length)]}
 const FPAIRS=[
  ["'Montserrat' 900 viết hoa, letter-spacing rộng","'Montserrat' 500/700"],
  ["'Playfair Display' 800 (có chân, sang trọng)","'Be Vietnam Pro' 400/600"],
@@ -1220,9 +1224,9 @@ function jobGo(){
  S.jtx=$('#jtx').value;const js=parseJobs(S.jtx);
  if(!js.length){msg('Chị dán danh sách job (tên + link) vào ô Danh sách job trước nhé.');$('#jtx').focus();return}
  run($('#go'),'Claude đang thiết kế',async()=>{
-  const refNote=S.ref?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo bố cục, tỉ lệ, màu sắc, kiểu thẻ/hoạ tiết của mẫu, nhưng thay bằng danh sách job này. Logo theo thông tin ở trên.'+REFFONT:'';
+  const refNote=S.ref?'\nẢNH ĐÍNH KÈM là mẫu tham khảo — thiết kế phải GIỐNG MẪU: cùng bố cục, tỉ lệ, màu sắc, font chữ, kiểu thẻ/hoạ tiết và cùng người/cảnh trong ảnh; chỉ thay chữ bằng danh sách job này. Logo theo thông tin ở trên.'+REFFONT+REFPHOTO:'';
   curPair=null;curPi=pickPerson();S.photo=photoOf(curPi);
-  S.spec=normJob(await ask(jobPrompt(js,refNote),true),js);S.demo=false;
+  S.spec=normJob(await ask(jobPrompt(js,refNote),true),js);if(curPi==='r')S.spec.rimg=await smallRef();S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   const left=await mount();
   if(left.length){try{const o2=await ask(jobPrompt(js,`\nBẢN THIẾT KẾ VỪA TẠO (HTML):\n${S.spec.html}\n\nLỖI THẨM MỸ do hệ thống tự phát hiện — sửa hết, giữ ý tưởng, chỉnh vị trí/cỡ chữ, trả lại JSON đầy đủ:\n- ${issueText(left)}`),false);const sp=normJob(o2,js);sp.caption=S.spec.caption;S.spec=sp;await mount()}catch(e){console.error(e)}}
@@ -1254,9 +1258,9 @@ $('#go').onclick=()=>{
   curPair=null;curPi=pickPerson();S.photo=photoOf(curPi);
   let lay=allowed();
   const free=lay[0]==='free'||!!S.ref;if(free)lay=['free'];
-  const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo đúng bố cục, tỉ lệ, phong cách màu sắc, kiểu thẻ/icon/hoạ tiết của mẫu, nhưng thay bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.'+REFFONT:'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
+  const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo — thiết kế phải GIỐNG MẪU: cùng bố cục, tỉ lệ, màu sắc, font chữ, kiểu thẻ/icon/hoạ tiết và cùng người/cảnh trong ảnh; chỉ thay chữ bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.'+REFFONT+REFPHOTO:'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
   const o=await ask(free?freePrompt(refNote):specPrompt(refNote),true);
-  S.spec=rotFont(dedupe(norm(o,lay)));S.demo=false;
+  S.spec=rotFont(dedupe(norm(o,lay)));if(curPi==='r')S.spec.rimg=await smallRef();S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   let left=await mount();
   if(left.length&&S.spec.layout==='free'){try{const o2=await ask(freePrompt(`\nBẢN THIẾT KẾ VỪA TẠO (JSON):\n${JSON.stringify(S.spec)}\n\nLỖI THẨM MỸ do hệ thống tự phát hiện — sửa hết, giữ ý tưởng, chỉnh vị trí/cỡ chữ/độ dài chữ, trả lại JSON đầy đủ:\n- ${issueText(left)}`),false);S.spec=norm(o2,['free']);$('#cap').value=S.cap=fullCap(S.spec.caption);await mount()}catch(e){console.error(e)}}
@@ -1332,7 +1336,7 @@ $('#ctab').onclick=()=>{const c=S.spec.caption;if(!c||typeof c!=='object')return
 let curId=null;
 function addHist(){
  const h={id:Date.now().toString(36),t:Date.now(),brand:S.brand,kind:S.spec.kind==='job'?'job':S.kind,jtx:S.spec.kind==='job'?S.jtx:undefined,slot:S.slot,wk:WK,art:S.art.slice(0,4000),lvi:S.lvi,len:S.len,spec:S.spec,cap:S.cap};
- curId=h.id;S.hist.unshift(h);hpage=0;S.hist=S.hist.slice(0,40);S.hist.slice(6).forEach(x=>{if(x.spec&&x.spec.alts){x.spec=Object.assign({},x.spec);delete x.spec.alts}});
+ curId=h.id;S.hist.unshift(h);hpage=0;S.hist=S.hist.slice(0,40);S.hist.slice(6).forEach(x=>{if(x.spec&&x.spec.alts){x.spec=Object.assign({},x.spec);delete x.spec.alts}});S.hist.slice(4).forEach(x=>{if(x.spec&&x.spec.rimg){x.spec=Object.assign({},x.spec);delete x.spec.rimg}});
  if(S.slot){(S.done[WK]??={})[S.slot]=h.id;LS.set('done',S.done)}
  LS.set('hist',S.hist);renderHist();renderWeek();
 }
