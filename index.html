@@ -719,7 +719,6 @@ function mount(){
   fit.innerHTML=`<div class="ab ${P.dark?"dk":""}" id="ab" style="${vars}">${bgHtml(s)}${(L[s.layout]||L.cards)(s)}</div>`;
   fit.querySelectorAll('[data-p]').forEach(e=>{e.contentEditable='true';e.spellcheck=false});
  }
- $('#lay').disabled=$('#pal').disabled=s.layout==='free';
  $('#stnote').textContent='Bấm vào chữ trên ảnh để sửa trực tiếp.';
  scale();
  return qa();
@@ -955,7 +954,7 @@ Trả về DUY NHẤT 1 object JSON, không giải thích:
  "caption": ${capSchema()} (in đậm bằng **...**)}
 Bố cục: ${lay.map(k=>`${k} = ${desc[k]}`).join('; ')}.
 Chữ trên ảnh phải ngắn, rõ, đúng chính tả tiếng Việt, lấy từ ý bài viết. Tôn trọng giới hạn ký tự: chữ dài sẽ làm vỡ bố cục.
-
+${avoidText()}
 TIÊU CHUẨN THẨM MỸ:
 ${S.set.qa||DEF_QA}`;
 }
@@ -964,7 +963,7 @@ function freePrompt(extra){
  return `Bạn là designer mạng xã hội xuất sắc. Thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài repost, và viết caption Facebook.
 ${brief()}
 ${STYDIR[S.style]?'\n'+STYDIR[S.style]+'\n':''}${extra||''}
-Trả về DUY NHẤT JSON: {"html":"...","caption":${capSchema()}} (caption in đậm bằng **...**)
+Trả về DUY NHẤT JSON: {"concept":"mô tả ngắn ≤ 20 từ: phong cách, bố cục, nền, tông màu của thiết kế này","html":"...","caption":${capSchema()}} (caption in đậm bằng **...**)
 Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute.
 - CHỈ dùng thuộc tính style inline. Không <style>, không class, không script, không <img>, không url(), không link.
@@ -979,7 +978,7 @@ Luật HTML:
 - Thiết kế hiện đại, sạch, có chiều sâu (gradient nhẹ, bóng đổ mềm, thẻ bo tròn), cân đối, không chữ nào tràn hoặc chồng lên nhau.
 - Mỗi hình tròn/khối trang trí hay icon KHÔNG chứa chữ: thêm thuộc tính data-ic="1" để hệ thống kiểm tra chữ đè.
 - Vòng tròn quy trình: tính toạ độ cẩn thận — bán kính vòng đủ lớn để nhãn nằm ngoài vòng, không nhãn nào chồng lên icon, mũi tên hay chữ trung tâm.
-
+${avoidText()}
 TIÊU CHUẨN THẨM MỸ:
 ${S.set.qa||DEF_QA}`;
 }
@@ -995,7 +994,7 @@ function normCap(c){if(typeof c==="string")return c;c=c||{};const bl=x=>({title:
 function norm(o,lay){
  if(!o||typeof o!=='object')throw{code:'bad'};
  const str=v=>typeof v==='string'?v:v==null?'':String(v);
- if(lay[0]==='free'){if(!str(o.html).trim())throw{code:'bad'};return{kind:S.kind,layout:'free',html:str(o.html),caption:normCap(o.caption)}}
+ if(lay[0]==='free'){if(!str(o.html).trim())throw{code:'bad'};return{kind:S.kind,layout:'free',html:str(o.html),concept:str(o.concept).slice(0,160),caption:normCap(o.caption)}}
  const items=(Array.isArray(o.items)?o.items:[]).slice(0,6).map(x=>({icon:str(x&&x.icon),title:str(x&&x.title),desc:str(x&&x.desc),value:str(x&&x.value)}));
  return{kind:S.kind,layout:lay.includes(o.layout)?o.layout:lay[0],palette:BR[S.brand].pals.includes(o.palette)?o.palette:BR[S.brand].pals[0],upper:!!o.upper,font:TF[o.font]?o.font:'',bg:BGS.includes(o.bg)&&Math.random()<.6?o.bg:'',kicker:str(o.kicker),title:str(o.title),highlight:str(o.highlight),subtitle:str(o.subtitle),center:{title:str(o.center&&o.center.title),sub:str(o.center&&o.center.sub)},items,caption:normCap(o.caption)};
 }
@@ -1005,6 +1004,46 @@ async function run(btn,label,fn){
  if(busy)return;busy=true;const old=btn.textContent;btn.disabled=true;const t0=Date.now();
  const tick=setInterval(()=>{btn.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)}s`},500);
  msg('');try{await fn()}catch(e){console.error(e);msg(errText(e))}finally{clearInterval(tick);btn.textContent=old;btn.disabled=false;busy=false}
+}
+/* ---------- Chống trùng thiết kế + biến thể ---------- */
+function fprint(sp){
+ if(!sp)return'';
+ if(sp.layout!=='free')return `bố cục ${sp.layout}, bảng màu ${sp.palette||'?'}, nền ${sp.bg||'mặc định'}, font tiêu đề ${sp.font||'vietnam'}, tiêu đề "${String(sp.title||'').replace(/\n/g,' ')}"`;
+ const h=String(sp.html||''),cnt={};
+ for(const m of h.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi)){const c=m[0].toLowerCase();if(!/^#(fff|ffffff|000|000000)$/.test(c))cnt[c]=(cnt[c]||0)+1}
+ const cols=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]).join(' ');
+ const fonts=['Be Vietnam Pro','Barlow Condensed','Bricolage Grotesque'].filter(x=>h.includes(x)).join(', ');
+ const c=sp.caption||{},cap=c.job?(c.hook&&c.hook.title):(c.vi&&c.vi.title);
+ return `${sp.concept?'ý tưởng: '+sp.concept+' | ':''}màu chính: ${cols||'?'} | font: ${fonts||'?'}${cap?` | câu mở caption: "${cap}"`:''}`;
+}
+function avoidText(){
+ const job=isJob(),same=S.hist.filter(h=>h.brand===S.brand&&(h.kind==='job')===job&&h.id!==curId).slice(0,8);
+ if(!same.length)return'';
+ return `\nCÁC THIẾT KẾ GẦN ĐÂY CỦA ${BR[S.brand].name.toUpperCase()} (TUYỆT ĐỐI KHÔNG lặp lại: chọn bố cục, tông màu, kiểu nền/hoạ tiết, font tiêu đề, ý tưởng và câu mở caption KHÁC với tất cả các bài dưới đây):\n${same.map((h,i)=>`${i+1}. ${fprint(h.spec)}`).join('\n')}\n`;
+}
+function dedupe(sp){
+ if(sp.layout==='free')return sp;
+ const prev=S.hist.filter(h=>h.brand===S.brand&&h.spec&&h.spec.layout!=='free').slice(0,3).map(h=>h.spec);
+ const ps=BR[S.brand].pals;
+ if(prev.some(p=>p.palette===sp.palette&&p.layout===sp.layout)||(prev[0]&&prev[0].palette===sp.palette)){const used=new Set(prev.map(p=>p.palette));sp.palette=ps.find(p=>!used.has(p))||ps[(ps.indexOf(sp.palette)+1)%ps.length]}
+ if(prev[0]&&prev[0].bg&&prev[0].bg===sp.bg)sp.bg='';
+ return sp;
+}
+const VARS={
+ lay:['Đang đổi bố cục','BỐ CỤC hoàn toàn khác bản hiện tại (sắp xếp khối, vị trí tiêu đề, danh sách/nội dung, điểm nhấn khác hẳn). Giữ nguyên chữ, tông màu và kiểu nền.'],
+ pal:['Đang đổi màu','TÔNG MÀU khác hẳn bản hiện tại (bảng màu mới vẫn hợp màu thương hiệu, tương phản rõ). Giữ nguyên bố cục, chữ và kiểu nền.'],
+ bg:['Đang đổi nền','NỀN và hoạ tiết nền khác hẳn bản hiện tại (kiểu gradient, khối trang trí, hoạ tiết mới). Giữ nguyên bố cục, chữ và màu chủ đạo.']
+};
+function freeVariant(k,btn){
+ const [label,what]=VARS[k];
+ run(btn,label,async()=>{
+  const sp=S.spec,cap=sp.caption;
+  const extra=`\nTHIẾT KẾ HIỆN TẠI (HTML):\n${sp.html}\n\nYÊU CẦU: tạo 1 phiên bản mới với ${what} Trả lại JSON đầy đủ cùng định dạng.`;
+  let o,ns;
+  if(sp.kind==='job'){const js=cap.jobs||parseJobs(S.jtx);o=await ask(jobPrompt(js,extra),false);ns=normJob(o,js)}
+  else{const prev=S.style;if(!FREESTY.includes(prev))S.style='free';try{o=await ask(freePrompt(extra),false)}finally{S.style=prev}ns=norm(o,['free'])}
+  ns.caption=cap;S.spec=ns;S.demo=false;await mount();addHist();toast('Đã tạo bản mới — bản cũ vẫn ở mục Bài đã làm.');
+ });
 }
 /* ---------- Post Job: Claude ---------- */
 function jStat(){const js=parseJobs(S.jtx),miss=js.filter(j=>!j.url).length,el=$('#jstat');
@@ -1035,7 +1074,7 @@ NỘI DUNG ẢNH:
 - Tiêu đề tuyển dụng ngắn, nổi bật (tiếng Việt hoặc tiếng Anh quen thuộc: HIRING, TOP JOB, JOB BOARD…), tối đa 2 dòng, có tháng/năm khi hợp.
 - Danh sách vị trí: ${js.length<=10?`hiển thị ĐỦ ${js.length} vị trí`:`hiển thị 9 vị trí đầu + 1 dòng "+${js.length-9} vị trí khác"`}, chép NGUYÊN VĂN tên job, mỗi job 1 dòng (tên dài thì giảm cỡ chữ, tối thiểu 20px, không cắt chữ, không xuống dòng lộn xộn). Danh sách gọn trong 1 khối, khoảng cách dòng đều.
 - Có lời kêu gọi "APPLY NOW" / "ỨNG TUYỂN NGAY" và website ${b.web}.
-Trả về DUY NHẤT JSON: {"html":"...","caption":${jCapSchema()}}
+Trả về DUY NHẤT JSON: {"concept":"mô tả ngắn ≤ 20 từ: phong cách, bố cục, nền, tông màu của thiết kế này","html":"...","caption":${jCapSchema()}}
 ${JCAP_RULE()}
 Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute (danh sách job có thể dùng flex column bên trong 1 khối).
@@ -1049,13 +1088,13 @@ Luật HTML:
   ${S.photo?'<div data-photo style="position:absolute;...;overflow:hidden;border-radius:..."></div> (ảnh nhân vật người dùng tải lên — dành 1 vùng lớn cho nó)':'(không có ảnh nhân vật — dùng hình khối/hoạ tiết SVG, không vẽ người)'}
 - Mỗi hình trang trí hay icon KHÔNG chứa chữ: thêm data-ic="1".
 - Không chữ nào tràn khung hoặc chồng lên nhau; lề an toàn 56px.
-
+${avoidText()}
 TIÊU CHUẨN THẨM MỸ:
 ${S.set.qa||DEF_QA}`}
 function normJob(o,js){
  if(!o||typeof o!=='object'||typeof o.html!=='string'||!o.html.trim())throw{code:'bad'};
  const c=o.caption||{},h=c.hook||{};
- return{kind:'job',layout:'free',html:o.html,title:`Tuyển dụng · ${js.length} vị trí`,caption:{job:true,jobs:js,hook:{title:String(h.title||'🔥 CƠ HỘI MỚI – JOB XỊN ĐANG CHỜ BẠN! 🚀'),lines:(Array.isArray(h.lines)?h.lines:[]).map(String).filter(t=>t.trim()).slice(0,2)},outro:String(c.outro||''),hashtags:(Array.isArray(c.hashtags)?c.hashtags:[]).map(String).slice(0,6)}};
+ return{kind:'job',layout:'free',html:o.html,concept:String(o.concept||'').slice(0,160),title:`Tuyển dụng · ${js.length} vị trí`,caption:{job:true,jobs:js,hook:{title:String(h.title||'🔥 CƠ HỘI MỚI – JOB XỊN ĐANG CHỜ BẠN! 🚀'),lines:(Array.isArray(h.lines)?h.lines:[]).map(String).filter(t=>t.trim()).slice(0,2)},outro:String(c.outro||''),hashtags:(Array.isArray(c.hashtags)?c.hashtags:[]).map(String).slice(0,6)}};
 }
 function jobGo(){
  S.jtx=$('#jtx').value;const js=parseJobs(S.jtx);
@@ -1093,7 +1132,7 @@ $('#go').onclick=()=>{
   const free=lay[0]==='free'||!!S.ref;if(free)lay=['free'];
   const refNote=S.ref?(free?'\nẢNH ĐÍNH KÈM là mẫu tham khảo: dựng lại theo đúng bố cục, tỉ lệ, phong cách màu sắc, kiểu thẻ/icon/hoạ tiết của mẫu, nhưng thay bằng nội dung bài viết này. Logo/thương hiệu theo thông tin ở trên.':'\nẢNH ĐÍNH KÈM là mẫu tham khảo: chọn layout và palette gần mẫu nhất, bắt chước độ dài và cách hành văn chữ trên ảnh.'):'';
   const o=await ask(free?freePrompt(refNote):specPrompt(refNote),true);
-  S.spec=norm(o,lay);S.demo=false;
+  S.spec=dedupe(norm(o,lay));S.demo=false;
   $('#cap').value=S.cap=fullCap(S.spec.caption);
   let left=await mount();
   if(left.length&&S.spec.layout==='free'){try{const o2=await ask(freePrompt(`\nBẢN THIẾT KẾ VỪA TẠO (JSON):\n${JSON.stringify(S.spec)}\n\nLỖI THẨM MỸ do hệ thống tự phát hiện — sửa hết, giữ ý tưởng, chỉnh vị trí/cỡ chữ/độ dài chữ, trả lại JSON đầy đủ:\n- ${issueText(left)}`),false);S.spec=norm(o2,['free']);$('#cap').value=S.cap=fullCap(S.spec.caption);await mount()}catch(e){console.error(e)}}
@@ -1124,9 +1163,9 @@ $('#recap').onclick=()=>{
 };
 
 /* ---------- Layout / palette cycle ---------- */
-$('#lay').onclick=()=>{const ks=Object.keys(S.kind==='poll'||S.spec.kind==='poll'?LAY.poll:LAY.content);const i=ks.indexOf(S.spec.layout);S.spec.layout=ks[(i+1)%ks.length];mount();saveCurrent();toast(LAY[S.spec.kind==='poll'?'poll':'content'][S.spec.layout])};
-$('#pal').onclick=()=>{const ps=BR[S.brand].pals;const i=ps.indexOf(S.spec.palette);S.spec.palette=ps[(i+1)%ps.length];mount();saveCurrent()};
-$('#bgb').onclick=()=>{const L=bgList(),i=L.indexOf(S.spec.bg);S.spec.bg=L[(i+1)%L.length];LS.set('lastbg',S.spec.bg);mount();saveCurrent()};
+$('#lay').onclick=()=>{if(S.spec.layout==='free')return freeVariant('lay',$('#lay'));const ks=Object.keys(S.kind==='poll'||S.spec.kind==='poll'?LAY.poll:LAY.content);const i=ks.indexOf(S.spec.layout);S.spec.layout=ks[(i+1)%ks.length];mount();saveCurrent();toast(LAY[S.spec.kind==='poll'?'poll':'content'][S.spec.layout])};
+$('#pal').onclick=()=>{if(S.spec.layout==='free')return freeVariant('pal',$('#pal'));const ps=BR[S.brand].pals;const i=ps.indexOf(S.spec.palette);S.spec.palette=ps[(i+1)%ps.length];mount();saveCurrent()};
+$('#bgb').onclick=()=>{if(S.spec.layout==='free')return freeVariant('bg',$('#bgb'));const L=bgList(),i=L.indexOf(S.spec.bg);S.spec.bg=L[(i+1)%L.length];LS.set('lastbg',S.spec.bg);mount();saveCurrent()};
 function renderBg(){$('#bglib').innerHTML=BGLIB.length?BGLIB.map((u,i)=>`<div><img src="${u}" alt="Nền ${i+1}"><button type="button" class="x" data-bgx="${i}">Bỏ</button></div>`).join(''):'<span class="note" style="text-align:left">Chưa có ảnh nền. Web đang dùng 8 kiểu nền trang trí có sẵn.</span>'}
 $('#bgup').onchange=async e=>{for(const f of e.target.files){try{const r=await shrink(f,1080);const u=await new Promise(res=>{const c=document.createElement('canvas'),im=new Image();im.onload=()=>{c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);res(c.toDataURL('image/jpeg',.8))};im.src=r.url});BGLIB.push(u);if(!LS.set('bgs',BGLIB)){BGLIB.pop();msg('Bộ nhớ đầy — bỏ bớt ảnh nền cũ rồi thử lại.');break}}catch{msg('Không đọc được ảnh này.')}}e.target.value='';renderBg();toast('Đã lưu '+BGLIB.length+' ảnh nền')};
 $('#bglib').addEventListener('click',e=>{const i=e.target.dataset.bgx;if(i==null)return;BGLIB.splice(+i,1);LS.set('bgs',BGLIB);renderBg();if(S.spec.bg&&S.spec.bg.startsWith('img'))S.spec.bg='';mount()});
