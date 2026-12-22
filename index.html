@@ -399,11 +399,17 @@ const LAY={
  poll:{poll_cycle:'Vòng tròn quanh thông điệp',poll_grid:'Lưới thẻ',poll_steps:'Bậc thang đi lên'},
  content:{cards:'Infographic – lưới thẻ icon',steps:'Infographic – các bước',cycle:'Infographic – vòng tròn',stats:'Thống kê – số liệu lớn',poster:'Ảnh lẻ – thông điệp lớn',split:'Ảnh lẻ – so sánh 2 vế'}
 };
-const STY={
- poll:[['auto','Claude tự chọn'],['poll_cycle','Vòng tròn quanh thông điệp'],['poll_grid','Lưới thẻ'],['poll_steps','Bậc thang đi lên'],['free','Sáng tạo tự do (Claude vẽ)']],
- content:[['auto','Claude tự chọn'],['infographic','Infographic'],['single','Ảnh lẻ'],['stats','Thống kê'],['free','Sáng tạo tự do (Claude vẽ)']]
+/* Phong cách ảnh: Tùy chọn + 7 phong cách (dùng chung cho Holdings, Jobs, Tech) */
+const STYLES=[['auto','Tùy chọn (Claude chọn theo nội dung)'],['poll','Bình chọn cảm xúc Facebook'],['infographic','Infographic quy trình'],['bento','Bento grid – ô khối ghép'],['editorial','Tạp chí – chữ lớn, nhiều khoảng trắng'],['mockup','Giao diện mạng xã hội / app'],['brutal','Neo-brutalism – viền đậm, màu tươi'],['glass','Kính & gradient – cao cấp']];
+const FREESTY=['bento','editorial','mockup','brutal','glass'];
+const STYDIR={
+ bento:'PHONG CÁCH BENTO GRID: chia ảnh thành 5–7 ô bo góc 28–36px, kích thước khác nhau, ghép khít như hộp bento; khe giữa các ô đều 16–20px. 1 ô lớn chứa tiêu đề; các ô vừa/nhỏ chứa 1 con số lớn, 1 icon hoặc 1 ý ngắn — mỗi ô đúng 1 ý. Màu ô xen kẽ sáng/đậm theo màu thương hiệu, nhiều khoảng trắng bên trong ô.',
+ editorial:'PHONG CÁCH TẠP CHÍ (EDITORIAL): bố cục như trang bìa tạp chí — tiêu đề rất lớn bằng Barlow Condensed 800 viết hoa, đường kẻ mảnh phân cột, nhãn nhỏ kiểu số báo (VD "HR1 INSIGHT · 2026"), 2–3 ý trình bày như cột chữ hoặc trích dẫn lớn với dấu “ ” khổng lồ; nền trắng ngà hoặc kem, 1 màu nhấn duy nhất của thương hiệu, rất nhiều khoảng trắng, căn lề trái chặt chẽ.',
+ mockup:'PHONG CÁCH GIAO DIỆN MẠNG XÃ HỘI / APP: dựng nội dung như một giao diện quen thuộc — chọn 1 kiểu hợp bài: thẻ bài đăng (avatar tròn + tên trang + dòng trạng thái + hàng nút tương tác), khung chat (bong bóng tin nhắn trái/phải), thông báo điện thoại xếp chồng, cửa sổ trình duyệt hoặc terminal (hợp bài Tech), hoặc thẻ tin tuyển dụng có nút "Ứng tuyển". Vẽ bằng div/SVG, đặt trên nền màu thương hiệu có bóng đổ mềm. KHÔNG dùng tên, logo hay màu nhận diện của nền tảng thật (không ghi Facebook, Messenger, Zalo, LinkedIn, TikTok…).',
+ brutal:'PHONG CÁCH NEO-BRUTALISM: nền màu phẳng tươi (vàng, xanh bạc hà, hồng, xanh dương nhạt — phối với màu thương hiệu), các thẻ/khối viền đen dày 4–6px, bóng đổ cứng lệch 8–12px màu đen (không làm mờ), bo góc nhẹ 12–16px, chữ đen đậm cỡ lớn, nhãn/sticker xoay nghiêng 3–6 độ, mũi tên nét đậm; vui, trẻ, kiểu Gen Z nhưng vẫn gọn và dễ đọc.',
+ glass:'PHONG CÁCH KÍNH & GRADIENT: nền gradient nhiều mảng màu mềm (aurora/mesh) theo màu thương hiệu kèm vài khối tròn mờ phát sáng; nội dung đặt trong các thẻ kính trong (background rgba(255,255,255,.14–.22), viền 1.5px rgba(255,255,255,.4), bo 28–36px, bóng mềm) — KHÔNG dùng backdrop-filter; chữ trắng tương phản rõ, cảm giác cao cấp, công nghệ.'
 };
-const STYLAY={infographic:['cards','steps','cycle'],single:['poster','split'],stats:['stats']};
+const STYLAY={infographic:['cards','steps','cycle']};
 const RXN=['like','love','care','haha','wow','sad','angry'];
 const RXE={like:'👍',love:'❤️',care:'🥰',haha:'😆',wow:'😮',sad:'😢',angry:'😡'};
 const RXL={like:'Like',love:'Love',care:'Care',haha:'Haha',wow:'Wow',sad:'Sad',angry:'Angry'};
@@ -744,10 +750,11 @@ $('#fit').addEventListener('input',e=>{
 /* ---------- Form ---------- */
 function syncForm(){
  document.querySelectorAll('#brands button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===S.brand));
- $('#kindbox').hidden=S.brand!=='holdings';
- if(S.brand!=='holdings')S.kind='content';
+ $('#kindbox').hidden=true;
+ if(!STYLES.some(o=>o[0]===S.style))S.style='auto';
+ if(S.kind==='poll')S.style='poll';else if(S.style==='poll')S.style='auto';
  $('#kind').value=S.kind;
- const opts=STY[S.kind];if(!opts.some(o=>o[0]===S.style))S.style='auto';
+ const opts=STYLES;
  $('#style').innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
  $('#style').value=S.style;
  $('#art').value=S.art;$('#note').value=S.note;$('#lvi').value=S.lvi;$('#len').value=S.len;$('#lenbox').hidden=S.brand!=='holdings';$('#lvil').textContent=S.brand==='holdings'?'Link bài viết tiếng Việt':'Link bài viết';$('#lvi').placeholder='https://'+BR[S.brand].web.replace('www.','')+(S.brand==='holdings'?'/vi/news/…':'/…');
@@ -755,7 +762,7 @@ function syncForm(){
 }
 $('#brands').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.brand=b.dataset.b;S.slot='';if(S.brand==='holdings'&&S.kind==='content'){}syncForm();if(S.demo||true){mount()}});
 $('#kind').onchange=e=>{S.kind=e.target.value;S.slot='';syncForm()};
-$('#style').onchange=e=>{S.style=e.target.value};
+$('#style').onchange=e=>{S.style=e.target.value;S.kind=S.style==='poll'?'poll':'content';S.slot='';syncForm()};
 $('#hlogo').onclick=()=>location.reload();
 $('#art').oninput=e=>{S.art=e.target.value};
 $('#note').oninput=e=>{S.note=e.target.value};
@@ -833,8 +840,8 @@ const proxySample={
 async function getSample(){const s=await window.claude?.use?.('sample');if(s)return s;return PROXY_URL?proxySample:null}
 const msg=t=>{$('#msg').textContent=t||''};
 function allowed(){
- if(S.style==='free')return['free'];
- if(S.kind==='poll')return S.style==='auto'?Object.keys(LAY.poll):[S.style];
+ if(S.style==='free'||FREESTY.includes(S.style))return['free'];
+ if(S.kind==='poll')return Object.keys(LAY.poll);
  return STYLAY[S.style]||Object.keys(LAY.content);
 }
 function brief(){
@@ -881,7 +888,7 @@ function freePrompt(extra){
  const b=BR[S.brand],poll=S.kind==='poll';
  return `Bạn là designer mạng xã hội xuất sắc. Thiết kế 1 ảnh vuông 1080x1080 bằng HTML/CSS inline cho bài repost, và viết caption Facebook.
 ${brief()}
-${extra||''}
+${STYDIR[S.style]?'\n'+STYDIR[S.style]+'\n':''}${extra||''}
 Trả về DUY NHẤT JSON: {"html":"...","caption":${capSchema()}} (caption in đậm bằng **...**)
 Luật HTML:
 - 1 thẻ <div> gốc style="position:relative;width:1080px;height:1080px;overflow:hidden;background:..." ; bố cục bằng position:absolute.
@@ -944,7 +951,7 @@ $('#revgo').onclick=()=>{
   const free=S.spec.layout==='free';const cur={...S.spec};
   const extra=`\nTHIẾT KẾ HIỆN TẠI (JSON):\n${JSON.stringify(cur)}\n\nYÊU CẦU CHỈNH: ${r}\nGiữ nguyên những gì không được yêu cầu đổi. Trả lại JSON đầy đủ cùng định dạng (kể cả caption; chỉ đổi caption nếu yêu cầu liên quan).`;
   const lay=free?['free']:(S.kind==='poll'?Object.keys(LAY.poll):Object.keys(LAY.content));
-  const prev=S.style;S.style=free?'free':'auto';
+  const prev=S.style;S.style=free?(FREESTY.includes(prev)?prev:'free'):'auto';
   try{const o=await ask(free?freePrompt(extra):specPrompt(extra),false);S.spec=norm(o,lay)}finally{S.style=prev}
   S.demo=false;$('#cap').value=S.cap=fullCap(S.spec.caption);$('#rev').value='';mount();addHist();
  });
