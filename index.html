@@ -806,7 +806,7 @@ function slots(){const jobs2=(WN%2===0)!==S.flip;
  return[['h1','holdings','poll','Holdings · Bình chọn'],['h2','holdings','content','Holdings'],['h3','holdings','content','Holdings'],['j1','jobs','content','Jobs'],jobs2?['j2','jobs','content','Jobs']:['t2','tech','content','Tech'],['t1','tech','content','Tech']]}
 function renderWeek(){
  const n=b=>S.hist.filter(h=>h.wk===WK&&h.brand===b).length;
- $('#week').innerHTML=[['holdings','Holdings'],['jobs','Jobs'],['tech','Tech']].map(([b,t])=>{const c=n(b);return`<button type="button" class="slot ${S.brand===b?'on':''}" data-b="${b}" title="${c} bài tuần này">${t}${c?`<span class="cnt">${c}</span>`:''}</button>`}).join('');
+ $('#week').innerHTML=[['holdings','Holdings'],['jobs','Jobs'],['tech','Tech']].map(([b,t])=>{const c=n(b);return`<button type="button" class="slot ${S.brand===b?'on':''}" data-b="${b}">${t}</button>`}).join('');
 }
 $('#week').addEventListener('click',e=>{
  const b=e.target.closest('.slot');if(!b)return;
